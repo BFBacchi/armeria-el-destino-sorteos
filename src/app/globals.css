@@ -1,26 +1,24 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Playfair+Display:wght@700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap');
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme {
+  --font-sans: "Outfit", ui-sans-system, system-ui, sans-serif;
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-mono: "Space Grotesk", ui-monospace, monospace;
+  --color-obsidian-50: #f8f9fa;
+  --color-obsidian-100: #eef0f2;
+  --color-obsidian-200: #d9dee6;
+  --color-obsidian-300: #b9c2d0;
+  --color-obsidian-400: #8d9ab0;
+  --color-obsidian-500: #6b7a93;
+  --color-obsidian-600: #4a556b;
+  --color-obsidian-700: #2e3547;
+  --color-obsidian-800: #171b26;
+  --color-obsidian-900: #0c0f16;
+  --color-obsidian-950: #060810;
+  --color-gold-300: #f6d27b;
+  --color-gold-400: #eab830;
+  --color-gold-500: #d4af37;
+  --color-gold-600: #b8941f;
+  --color-emerald-prize: #10d48a;
 }
