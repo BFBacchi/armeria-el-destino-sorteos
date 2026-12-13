@@ -14,9 +14,11 @@ create table if not exists public.sorteos (
 alter table public.sorteos enable row level security;
 
 -- Políticas RLS para sorteos
+drop policy if exists "Sorteos públicos visibles" on public.sorteos;
 create policy "Sorteos públicos visibles" on public.sorteos
   for select using (true);
 
+drop policy if exists "Admins pueden gestionar sorteos" on public.sorteos;
 create policy "Admins pueden gestionar sorteos" on public.sorteos
   for all using (public.es_admin()) with check (public.es_admin());
 
