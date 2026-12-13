@@ -95,51 +95,51 @@ export default function ReservaContent({ id }: { id: string }) {
   const Icon = config.icon
 
   return (
-    <div className="min-h-screen bg-black text-white py-12">
+    <div className="min-h-screen bg-obsidian-950 text-obsidian-100 py-12 font-sans">
       <div className="container mx-auto max-w-2xl px-4">
         <Link
           href="/numeros"
-          className="inline-flex items-center gap-1 text-xs font-mono text-zinc-500 hover:text-[#00ff41] transition-colors mb-6"
+          className="inline-flex items-center gap-1.5 text-xs font-mono text-obsidian-400 hover:text-gold-400 transition-colors mb-6"
         >
           <ArrowLeft className="h-3.5 w-3.5" /> VOLVER A GRILLA
         </Link>
 
-        <div className={`border-2 ${config.bg} shadow-[4px_4px_0px_#00ff41] p-6 sm:p-8`}>
-          <div className="text-center mb-6">
-            <div className={`inline-flex h-16 w-16 items-center justify-center border-2 ${config.color} bg-black mb-4`}>
+        <div className="bg-obsidian-900/60 border border-obsidian-800 rounded-2xl shadow-xl backdrop-blur-md p-6 sm:p-8">
+          <div className="text-center mb-8">
+            <div className={`inline-flex h-16 w-16 items-center justify-center border border-gold-500/30 bg-obsidian-950 ${config.color} rounded-2xl mb-4 shadow-inner`}>
               <Icon className="h-8 w-8" />
             </div>
-            <h1 className="text-2xl font-black text-white">{config.label}</h1>
-            <p className="mt-1 text-zinc-400">Orden <span className="font-mono text-xs text-white">{orden.id.slice(0, 8)}...</span></p>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-white">{config.label}</h1>
+            <p className="mt-1 text-obsidian-400 text-sm">Orden <span className="font-mono text-xs text-gold-400">#{orden.id.slice(0, 8)}</span></p>
           </div>
 
-          <div className="space-y-3 mb-6 border-t border-zinc-800 pt-6">
+          <div className="space-y-4 mb-8 border-t border-b border-obsidian-800 py-6">
             <div className="flex items-center justify-between">
-              <span className="text-zinc-400">Números</span>
-              <span className="font-mono font-bold text-white text-lg">{orden.numeros.join(', ')}</span>
+              <span className="text-obsidian-400 text-sm">Números elegidos</span>
+              <span className="font-mono font-bold text-white text-base tracking-wider bg-obsidian-950 px-3 py-1 rounded-md border border-obsidian-800">{orden.numeros.join(', ')}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-zinc-400">Total</span>
-              <span className="font-black text-[#00ff41] text-xl">
+              <span className="text-obsidian-400 text-sm">Total a pagar</span>
+              <span className="font-black text-gold-400 text-2xl">
                 ${Number(orden.monto).toLocaleString('es-AR')}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-zinc-400">Participante</span>
-              <span className="font-mono text-sm text-zinc-300 text-right max-w-[180px] truncate">
+              <span className="text-obsidian-400 text-sm">Participante</span>
+              <span className="font-medium text-white text-sm text-right max-w-[200px] truncate">
                 {orden.participante ? `${orden.participante.nombre} ${orden.participante.apellido}` : '—'}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-zinc-400">Creado</span>
-              <span className="font-mono text-xs text-zinc-500">
+              <span className="text-obsidian-400 text-sm">Fecha de creación</span>
+              <span className="font-mono text-xs text-obsidian-500">
                 {new Date(orden.creado_en).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })}
               </span>
             </div>
             {orden.pagado_en && (
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Pagado</span>
-                <span className="font-mono text-xs text-zinc-500">
+                <span className="text-obsidian-400 text-sm">Fecha de pago</span>
+                <span className="font-mono text-xs text-emerald-prize">
                   {new Date(orden.pagado_en).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })}
                 </span>
               </div>
@@ -151,79 +151,74 @@ export default function ReservaContent({ id }: { id: string }) {
               href={orden.init_point}
               target="_blank"
               rel="noopener noreferrer"
-              className="block w-full text-center border-2 border-black bg-[#00ff41] px-6 py-3.5 font-black text-black shadow-[4px_4px_0px_#ffffff] hover:shadow-[6px_6px_0px_#ffffff] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0 active:shadow-[2px_2px_0px_#ffffff] transition-all mb-4"
+              className="block w-full text-center bg-gold-500 text-obsidian-950 px-6 py-4 rounded-xl font-bold text-base shadow-lg shadow-gold-500/20 hover:bg-gold-400 transition-all mb-4"
             >
-              PAGAR AHORA EN MERCADO PAGO
+              PAGAR CON MERCADO PAGO ➔
             </a>
           )}
 
           {orden.estado === 'pagado' && (
-            <div className="text-center text-sm text-zinc-300 bg-[#00ff41]/5 border-2 border-[#00ff41] p-4 mb-4">
-              <CheckCircle2 className="h-4 w-4 text-[#00ff41] inline-block mr-1" />
-              Tu participación está confirmada. Recibirás novedades por email y WhatsApp.
+            <div className="text-center text-sm text-emerald-prize bg-emerald-prize/10 border border-emerald-prize/30 p-4 rounded-xl mb-6">
+              <CheckCircle2 className="h-5 w-5 inline-block mr-2 align-text-bottom" />
+              Tu participación está confirmada. ¡Mucha suerte en el sorteo!
             </div>
           )}
 
           {orden.estado === 'revision_manual' && (
-            <div className="text-center text-sm text-zinc-300 bg-orange-950/5 border-2 border-orange-800 p-4 mb-4">
-              <AlertCircle className="h-4 w-4 text-orange-400 inline-block mr-1" />
-              Tu pago llegó tarde o los números fueron reasignados. <strong className="text-white">El equipo revisará tu caso manualmente</strong> y te contactará por email/WhatsApp para reasignar o reembolsar.
+            <div className="text-center text-sm text-amber-300 bg-amber-950/20 border border-amber-500/30 p-4 rounded-xl mb-6">
+              <AlertCircle className="h-5 w-5 text-amber-400 inline-block mr-2 align-text-bottom" />
+              Tu pago llegó con demora o los números fueron reasignados. <strong className="text-white">El equipo revisará tu caso manualmente</strong>.
             </div>
           )}
 
           {orden.estado === 'rechazado' && (
-            <div className="text-center text-sm text-zinc-300 bg-red-950/5 border-2 border-red-800 p-4 mb-4">
-              <XCircle className="h-4 w-4 text-red-400 inline-block mr-1" />
-              El pago fue rechazado. Los números quedaron liberados. Podés <Link href="/numeros" className="underline text-[#00ff41] hover:text-white">elegir otros números</Link>.
+            <div className="text-center text-sm text-red-300 bg-red-950/20 border border-red-900/50 p-4 rounded-xl mb-6">
+              <XCircle className="h-5 w-5 text-red-400 inline-block mr-2 align-text-bottom" />
+              El pago fue rechazado. Los números quedaron liberados. Podés <Link href="/numeros" className="underline text-gold-400 hover:text-white">elegir otros números</Link>.
             </div>
           )}
 
           {orden.estado === 'vencido' && (
-            <div className="text-center text-sm text-zinc-300 bg-zinc-800 border-2 border-zinc-700 p-4 mb-4">
-              <XCircle className="h-4 w-4 text-zinc-500 inline-block mr-1" />
-              La reserva venció sin pago confirmado. Los números quedaron liberados. Podés <Link href="/numeros" className="underline text-[#00ff41] hover:text-white">elegir otros números</Link>.
+            <div className="text-center text-sm text-obsidian-400 bg-obsidian-950 border border-obsidian-800 p-4 rounded-xl mb-6">
+              <XCircle className="h-5 w-5 text-obsidian-500 inline-block mr-2 align-text-bottom" />
+              La reserva venció sin pago confirmado. Los números fueron liberados. Podés <Link href="/numeros" className="underline text-gold-400 hover:text-white">elegir otros números</Link>.
             </div>
           )}
 
           {(orden.comprobante_url || orden.operacion_manual) && (
-            <div className="mt-4 space-y-2">
+            <div className="mb-6 space-y-2">
               {orden.comprobante_url && (
                 <a
                   href={orden.comprobante_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block text-center text-sm border-2 border-zinc-700 bg-zinc-900 px-4 py-2.5 font-bold text-white hover:border-[#00ff41] hover:text-[#00ff41] transition-colors"
+                  className="block text-center text-sm border border-obsidian-700 bg-obsidian-950 px-4 py-2.5 font-medium text-obsidian-300 rounded-lg hover:border-gold-500/50 hover:text-white transition-colors"
                 >
                   VER COMPROBANTE SUBIDO
                 </a>
-              )}
-              {orden.operacion_manual && (
-                <p className="text-center text-sm text-zinc-400">
-                  Operación manual: <span className="font-mono text-white">{orden.operacion_manual}</span>
-                </p>
               )}
             </div>
           )}
 
           {orden.notas_admin && (
-            <div className="mt-4 p-4 bg-zinc-900 border border-zinc-800 text-sm text-zinc-400">
-              <p className="font-bold text-white mb-1">Nota del admin:</p>
+            <div className="mb-6 p-4 bg-obsidian-950 border border-obsidian-800 rounded-xl text-sm text-obsidian-300">
+              <p className="font-bold text-gold-400 mb-1">Nota del administrador:</p>
               <p>{orden.notas_admin}</p>
             </div>
           )}
 
-          <div className="mt-6 flex gap-3">
+          <div className="flex gap-3">
             <Link
               href="/"
-              className="flex-1 text-center border-2 border-zinc-700 px-4 py-2.5 text-sm font-bold text-white hover:border-[#00ff41] hover:text-[#00ff41] transition-colors"
+              className="flex-1 text-center border border-obsidian-700 bg-obsidian-950 px-4 py-3 rounded-xl text-sm font-semibold text-obsidian-300 hover:border-gold-500/50 hover:text-white transition-colors"
             >
-              VER PREMIOS
+              Ver Premios
             </Link>
             <Link
               href="/numeros"
-              className="flex-1 text-center border-2 border-zinc-700 px-4 py-2.5 text-sm font-bold text-white hover:border-[#00ff41] hover:text-[#00ff41] transition-colors"
+              className="flex-1 text-center border border-obsidian-700 bg-obsidian-950 px-4 py-3 rounded-xl text-sm font-semibold text-obsidian-300 hover:border-gold-500/50 hover:text-white transition-colors"
             >
-              ELEGIR MÁS
+              Elegir Más
             </Link>
           </div>
         </div>
