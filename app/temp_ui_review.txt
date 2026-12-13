@@ -1,0 +1,1138 @@
+Get-Content: Un objeto en la ruta de acceso especificada src/app/page.tsx no existe, o se ha filtrado mediante el parámetro -Include o -Exclude.
+import { createAdminClient } from '@/lib/supabase-admin'
+import type { Articulo, Configuracion } from '@/types'
+import Link from 'next/link'
+import { ArrowRight, Calendar, DollarSign, ShieldCheck, Trophy, Hash, Users, CheckCircle2, Clock, Lock } from 'lucide-react'
+
+// Datos de respaldo en caso de que Supabase no esté conectado aún
+const FALLBACK_ARTICULOS: Articulo[] = [
+  {
+    id: '1',
+    titulo: 'Rifle de Aire Comprimido Nitropistón 5.5mm',
+    descripcion: 'Rifle de alta precisión con mira telescópica 4x32 incluida. Ideal para tiro deportivo y caza menor. Acabado sintético de alta resistencia y culata ergonómica.',
+    foto_url: 'https://images.unsplash.com/photo-1595590424283-b8f17842773f?auto=format&fit=crop&w=800&q=80',
+    precio_numero: 5000,
+    orden: 1,
+    visible: true,
+    creado_en: null,
+  },
+  {
+    id: '2',
+    titulo: 'Pistola Co2 Beretta APX 4.5mm Blowback',
+    descripcion: 'Réplica oficial de Co2 con corredera móvil blowback y cargador de 19 balines de acero. Cuerpo metálico y polímero reforzado. Incluye funda rígida.',
+    foto_url: 'https://images.unsplash.com/photo-1584036561566-baf8f5f1b144?auto=format&fit=crop&w=800&q=80',
+    precio_numero: 5000,
+    orden: 2,
+    visible: true,
+    creado_en: null,
+  },
+  {
+    id: '3',
+    titulo: 'Kit Completo de Caza & Camping Tactical Pro',
+    descripcion: 'Incluye cuchillo táctico de acero inoxidable, linterna LED 2000 lúmenes impermeable, mochila táctica 45L y navaja multiuso con funda de kydex.',
+    foto_url: 'https://images.unsplash.com/photo-1510312305653-8ed496efae75?auto=format&fit=crop&w=800&q=80',
+    precio_numero: 5000,
+    orden: 3,
+    visible: true,
+    creado_en: null,
+  },
+]
+
+const FALLBACK_CONFIG: Record<string, unknown> = {
+  precio_por_numero: 5000,
+  fecha_sorteo: '2026-12-31T21:00:00Z',
+  organizador: 'Armería El Destino',
+  reserva_minutos: 30,
+  bases_y_condiciones: 'Sorteo organizado por Armería El Destino. Cada número del 00 al 99 participa por todos los premios estipulados. El sorteo se realizará ante escribano público / quiniela nocturna oficial. El pago debe estar verificado al momento del sorteo.',
+}
+
+async function getData() {
+  try {
+    const supabase = createAdminClient()
+    
+    const { data: articulosData } = await supabase
+      .from('articulos')
+      .select('*')
+      .eq('visible', true)
+      .order('orden', { ascending: true })
+    
+    const { data: configData } = await supabase
+      .from('configuracion')
+      .select('*')
+    
+    const { count: libresCount } = await supabase
+      .from('numeros')
+      .select('*', { count: 'exact', head: true })
+      .eq('estado', 'libre')
+
+    const config: Record<string, unknown> = { ...FALLBACK_CONFIG }
+    if (configData) {
+      configData.forEach((c: Configuracion) => {
+        config[c.clave] = c.valor
+      })
+    }
+
+    return {
+      articulos: (articulosData && articulosData.length > 0 ? articulosData : FALLBACK_ARTICULOS) as Articulo[],
+      config,
+      libres: libresCount ?? 100,
+    }
+  } catch (e) {
+    return {
+      articulos: FALLBACK_ARTICULOS,
+      config: FALLBACK_CONFIG,
+      libres: 100,
+    }
+  }
+}
+
+function formatPrecio(n: number) {
+  return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(n)
+}
+
+function formatFecha(iso: string) {
+  try {
+    const d = new Date(iso)
+    return new Intl.DateTimeFormat('es-AR', { dateStyle: 'full', timeStyle: 'short' }).format(d)
+  } catch {
+    return iso as string
+  }
+}
+
+export default async function Home() {
+  const { articulos, config, libres } = await getData()
+  
+  const precio = typeof config.precio_por_numero === 'number' ? config.precio_por_numero : 5000
+  const fechaSorteo = typeof config.fecha_sorteo === 'string' ? config.fecha_sorteo : '2026-12-31T21:00:00Z'
+  const organizador = typeof config.organizador === 'string' ? config.organizador : 'Armería El Destino'
+  const bases = typeof config.bases_y_condiciones === 'string' ? config.bases_y_condiciones : FALLBACK_CONFIG.bases_y_condiciones
+
+  return (
+    <div className="min-h-screen bg-black text-white">
+      {/* Hero */}
+      <section className="border-b-2 border-zinc-800 bg-black">
+        <div className="container mx-auto max-w-5xl px-4 py-12 sm:py-16">
+          <div className="flex flex-col items-start gap-4">
+            <span className="inline-flex items-center gap-2 border-2 border-[#00ff41] bg-black px-3 py-1 text-xs font-black tracking-widest text-[#00ff41] shadow-[3px_3px_0px_#00ff41]">
+              <Trophy className="h-3.5 w-3.5" />
+              SORTEO ACTIVO
+            </span>
+
+            <h1 className="text-4xl font-black leading-none tracking-tighter sm:text-6xl">
+              SORTEO <span className="text-[#00ff41]">00 AL 99</span>
+            </h1>
+            
+            <p className="max-w-2xl text-base text-zinc-400 sm:text-lg leading-relaxed">
+              Elegí tu número de la suerte y participá por <strong className="text-white">todos los premios</strong>. 
+              Pago 100% seguro con Mercado Pago. Tu reserva dura 30 minutos.
+            </p>
+
+            <div className="flex flex-wrap gap-3 mt-2">
+              <div className="flex items-center gap-2 border-2 border-zinc-800 bg-zinc-900 px-3.5 py-2">
+                <DollarSign className="h-4 w-4 text-[#00ff41]" />
+                <span className="text-sm font-bold text-white">{formatPrecio(precio)}</span>
+                <span className="text-xs font-mono text-zinc-500">/ número</span>
+              </div>
+              <div className="flex items-center gap-2 border-2 border-zinc-800 bg-zinc-900 px-3.5 py-2">
+                <Calendar className="h-4 w-4 text-[#00ff41]" />
+                <span className="text-sm font-bold text-white capitalize">{formatFecha(fechaSorteo)}</span>
+              </div>
+              <div className="flex items-center gap-2 border-2 border-zinc-800 bg-zinc-900 px-3.5 py-2">
+                <Hash className="h-4 w-4 text-[#00ff41]" />
+                <span className="text-sm font-bold text-white">{libres} disponibles</span>
+              </div>
+            </div>
+
+            <Link
+              href="/numeros"
+              className="mt-4 inline-flex items-center gap-2 border-2 border-black bg-[#00ff41] px-6 py-3.5 text-base font-black text-black shadow-[4px_4px_0px_#ffffff] hover:shadow-[6px_6px_0px_#ffffff] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0 active:shadow-[2px_2px_0px_#ffffff] transition-all"
+            >
+              ELEGIR MIS NÚMEROS
+              <ArrowRight className="h-5 w-5" />
+            </Link>
+
+            <p className="flex items-center gap-1.5 text-xs text-zinc-500 font-medium">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#00ff41]" />
+              Organiza <span className="text-white font-bold">{organizador}</span> • Pago verificado en el acto
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Artículos */}
+      <section className="container mx-auto max-w-5xl px-4 py-12">
+        <div className="mb-8 flex items-end justify-between">
+          <div>
+            <h2 className="text-2xl font-black tracking-tight sm:text-3xl">PREMIOS EN JUEGO</h2>
+            <p className="mt-1 text-sm text-zinc-400">Cada número participa por <span className="text-[#00ff41] font-bold">todos</span> estos artículos.</p>
+          </div>
+          <span className="hidden sm:block font-mono text-xs text-zinc-500 border border-zinc-800 bg-zinc-900 px-2 py-1">
+            {articulos.length} PREMIOS
+          </span>
+        </div>
+
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {articulos.map((articulo) => (
+            <article key={articulo.id} className="group border-2 border-zinc-800 bg-zinc-950 shadow-[4px_4px_0px_#00ff41] hover:shadow-[6px_6px_0px_#00ff41] hover:-translate-x-0.5 hover:-translate-y-0.5 transition-all overflow-hidden flex flex-col">
+              <div className="relative aspect-[4/3] overflow-hidden bg-zinc-900 border-b-2 border-zinc-800">
+                {articulo.foto_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={articulo.foto_url}
+                    alt={`Foto del premio: ${articulo.titulo}`}
+                    className="h-full w-full object-cover grayscale-[30%] group-hover:grayscale-0 transition-all duration-300"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-zinc-600">
+                    <Trophy className="h-12 w-12" />
+                  </div>
+                )}
+                <span className="absolute top-3 left-3 border border-black bg-[#00ff41] px-2 py-1 text-[10px] font-black tracking-widest text-black">
+                  PREMIO
+                </span>
+              </div>
+              
+              <div className="flex flex-1 flex-col p-4">
+                <h3 className="text-base font-black leading-tight text-white">{articulo.titulo}</h3>
+                <p className="mt-2 flex-1 text-sm leading-relaxed text-zinc-400">{articulo.descripcion}</p>
+                <div className="mt-4 flex items-center justify-between border-t border-zinc-800 pt-3">
+                  <span className="text-xs font-mono text-zinc-500">PRECIO × NÚMERO</span>
+                  <span className="font-black text-[#00ff41]">{formatPrecio(articulo.precio_numero || precio)}</span>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {/* Leyenda */}
+        <div className="mt-10 border-2 border-zinc-800 bg-zinc-950 p-4 sm:p-5">
+          <h3 className="text-sm font-black tracking-widest text-white mb-3">CÓMO LEER LA GRILLA</h3>
+          <div className="flex flex-wrap gap-4 text-xs">
+            <span className="flex items-center gap-2">
+              <span className="flex h-6 w-6 items-center justify-center border-2 border-zinc-700 bg-zinc-900 font-mono font-black text-white shadow-[1px_1px_0px_#00ff41]">42</span>
+              <CheckCircle2 className="h-4 w-4 text-[#00ff41]" />
+              <span className="text-zinc-300 font-medium">Disponible</span>
+            </span>
+            <span className="flex items-center gap-2">
+              <span className="flex h-6 w-6 items-center justify-center border-2 border-yellow-800 bg-yellow-950/60 font-mono font-black text-yellow-600 shadow-[1px_1px_0px_#854d0e]">07</span>
+              <Clock className="h-4 w-4 text-yellow-500" />
+              <span className="text-zinc-300 font-medium">Reservado (30 min)</span>
+            </span>
+            <span className="flex items-center gap-2">
+              <span className="flex h-6 w-6 items-center justify-center border-2 border-black bg-zinc-950 font-mono font-black text-zinc-600">99</span>
+              <Lock className="h-4 w-4 text-zinc-500" />
+              <span className="text-zinc-300 font-medium">Vendido</span>
+            </span>
+          </div>
+        </div>
+
+        {/* Bases */}
+        <div className="mt-6 space-y-3">
+          <h3 className="flex items-center gap-2 text-sm font-black tracking-widest text-white">
+            <Users className="h-4 w-4 text-[#00ff41]" />
+            BASES Y PRIVACIDAD
+          </h3>
+          <p className="whitespace-pre-wrap text-sm leading-relaxed text-zinc-400 border border-zinc-800 bg-zinc-950 p-4">
+            {bases}
+          </p>
+          <p className="text-xs text-zinc-500 leading-relaxed">
+            Tus datos personales (nombre, DNI, email y teléfono) se utilizan exclusivamente para gestionar tu participación en el sorteo y contactarte en caso de resultar ganador. Nunca compartimos ni vendemos tus datos. Podés ejercer tus derechos de acceso, rectificación y supresión escribiendo a <span className="text-white font-bold">hola@armeriaeldestino.com.ar</span>.
+          </p>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t-2 border-zinc-800 bg-black">
+        <div className="container mx-auto max-w-5xl px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <p className="text-xs font-mono text-zinc-500">
+            © {new Date().getFullYear()} {organizador}. Todos los derechos reservados.
+          </p>
+          <p className="text-xs font-mono text-zinc-600">
+            Pago seguro • Mercado Pago • 00–99
+          </p>
+        </div>
+      </footer>
+    </div>
+  )
+}
+import type { Metadata } from 'next'
+import './globals.css'
+import { Navbar } from '@/components/Navbar'
+import { ChatbotWidget } from '@/components/ChatbotWidget'
+
+export const metadata: Metadata = {
+  title: 'Armería El Destino — Sorteo 00 al 99',
+  description: 'Venta de números del sorteo de Armería El Destino. Elegí tu número del 00 al 99 y participá por premios increíbles. Pago seguro con Mercado Pago.',
+  openGraph: {
+    title: 'Armería El Destino — Sorteo 00 al 99',
+    description: 'Elegí tu número del 00 al 99 y participá. Pago seguro con Mercado Pago.',
+    url: 'https://armeriaeldestino.com',
+    siteName: 'Armería El Destino',
+    locale: 'es_AR',
+    type: 'website',
+  },
+}
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="es-AR" className="dark">
+      <body className="min-h-screen bg-black text-white antialiased font-sans">
+        <Navbar />
+        <main>{children}</main>
+        <ChatbotWidget />
+      </body>
+    </html>
+  )
+}
+'use client'
+
+import { useEffect, useState, useCallback } from 'react'
+import { createClient } from '@/lib/supabase'
+import type { Numero } from '@/types'
+import { NumberGrid } from '@/components/NumberGrid'
+import Link from 'next/link'
+import { ArrowRight, ArrowLeft, RefreshCw, CheckCircle2, Clock, Lock, ShieldAlert } from 'lucide-react'
+
+const FALLBACK_NUMEROS: Numero[] = Array.from({ length: 100 }, (_, i) => ({
+  numero: String(i).padStart(2, '0'),
+  estado: 'libre',
+  reserva_expira_en: null,
+  orden_id: null,
+}))
+
+export default function NumerosPage() {
+  const [numeros, setNumeros] = useState<Numero[]>([])
+  const [seleccionados, setSeleccionados] = useState<string[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isUpdating, setIsUpdating] = useState(false)
+  const [lastSync, setLastSync] = useState<Date | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const fetchNumeros = useCallback(async (silent = false) => {
+    if (!silent) setIsLoading(true)
+    if (silent) setIsUpdating(true)
+    setError(null)
+    try {
+      const supabase = createClient()
+      const { data, error } = await supabase
+        .from('numeros')
+        .select('numero, estado, reserva_expira_en, orden_id')
+        .order('numero', { ascending: true })
+
+      if (error) throw error
+
+      if (data && data.length === 100) {
+        setNumeros(data as Numero[])
+      } else {
+        // Si la DB no está conectada todavía, mostramos demo
+        setNumeros(FALLBACK_NUMEROS)
+      }
+      setLastSync(new Date())
+    } catch (e) {
+      console.error('Error fetching numeros', e)
+      setNumeros(FALLBACK_NUMEROS)
+      setError('Modo demo: conectá Supabase para ver los números reales en vivo.')
+      setLastSync(new Date())
+    } finally {
+      setIsLoading(false)
+      setIsUpdating(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchNumeros()
+    // Polling cada 15 segundos según spec
+    const interval = setInterval(() => fetchNumeros(true), 15000)
+    return () => clearInterval(interval)
+  }, [fetchNumeros])
+
+  const libres = numeros.filter((n) => n.estado === 'libre').length
+  const precioPorNumero = 5000 // Lee de config en server, fallback demo
+
+  const toggle = (numero: string) => {
+    setSeleccionados((prev) =>
+      prev.includes(numero) ? prev.filter((n) => n !== numero) : [...prev, numero].sort()
+    )
+  }
+
+  const total = seleccionados.length * precioPorNumero
+
+  if (isLoading) {
+    return (
+      <div className="container mx-auto max-w-5xl px-4 py-12">
+        <div className="flex items-center justify-center gap-3 text-zinc-500">
+          <RefreshCw className="h-5 w-5 animate-spin text-[#00ff41]" />
+          <span className="font-mono text-sm">Cargando grilla...</span>
+        </div>
+        <div className="mt-8 grid grid-cols-10 gap-1.5 sm:gap-2.5 opacity-30">
+          {Array.from({ length: 100 }).map((_, i) => (
+            <div key={i} className="aspect-square border-2 border-zinc-800 bg-zinc-900 animate-pulse" />
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-black text-white pb-32 sm:pb-10">
+      <div className="container mx-auto max-w-5xl px-4 py-8">
+        {/* Header */}
+        <div className="mb-6">
+          <Link href="/" className="inline-flex items-center gap-1 text-xs font-mono text-zinc-500 hover:text-[#00ff41] transition-colors mb-3">
+            <ArrowLeft className="h-3.5 w-3.5" /> VOLVER A PREMIOS
+          </Link>
+          <h1 className="text-3xl font-black tracking-tight sm:text-4xl">ELEGÍ TUS NÚMEROS</h1>
+          <p className="mt-1 text-zinc-400 text-sm sm:text-base">
+            Tocá los números libres para seleccionarlos. Podés elegir varios en una sola compra.
+          </p>
+        </div>
+
+        {/* Estado / Leyenda */}
+        <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-2 border-zinc-800 bg-zinc-950 px-4 py-3 text-xs sm:text-sm">
+          <span className="flex items-center gap-1.5 font-bold">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#00ff41]" />
+            {libres} disponibles
+          </span>
+          <span className="flex items-center gap-1.5 text-zinc-400">
+            <CheckCircle2 className="h-4 w-4 text-[#00ff41]" /> Libre
+          </span>
+          <span className="flex items-center gap-1.5 text-zinc-400">
+            <Clock className="h-4 w-4 text-yellow-500" /> Reservado
+          </span>
+          <span className="flex items-center gap-1.5 text-zinc-400">
+            <Lock className="h-4 w-4 text-zinc-500" /> Vendido
+          </span>
+          <span className="ml-auto flex items-center gap-1.5 font-mono text-[11px] text-zinc-500">
+            {isUpdating ? (
+              <><RefreshCw className="h-3 w-3 animate-spin text-[#00ff41]" /> Actualizando…</>
+            ) : lastSync ? (
+              <>Actualizado {lastSync.toLocaleTimeString('es-AR')}</>
+            ) : null}
+          </span>
+        </div>
+
+        {error && (
+          <div className="mb-5 flex items-start gap-2 border border-yellow-800 bg-yellow-950/30 px-4 py-3 text-xs text-yellow-300">
+            <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
+            <p>{error}</p>
+          </div>
+        )}
+
+        {/* Grilla */}
+        <NumberGrid numeros={numeros} seleccionados={seleccionados} onToggle={toggle} />
+
+        {/* Panel inferior desktop */}
+        <div className="mt-8 hidden sm:flex items-center justify-between border-2 border-zinc-800 bg-zinc-950 p-4">
+          <div>
+            <p className="text-xs font-mono tracking-widest text-zinc-500">SELECCIONADOS</p>
+            <p className="text-lg font-black text-white">
+              {seleccionados.length === 0 ? '—' : seleccionados.join(', ')}
+            </p>
+            <p className="text-xs text-zinc-500">
+              {seleccionados.length} número{seleccionados.length !== 1 ? 's' : ''} × ${precioPorNumero.toLocaleString('es-AR')}
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="text-xs font-mono tracking-widest text-zinc-500">TOTAL</p>
+            <p className="text-2xl font-black text-[#00ff41]">${total.toLocaleString('es-AR')}</p>
+          </div>
+          <Link
+            href={seleccionados.length > 0 ? `/registro?numeros=${seleccionados.join(',')}` : '#'}
+            aria-disabled={seleccionados.length === 0}
+            className={`inline-flex items-center gap-2 border-2 border-black px-6 py-3.5 font-black text-black transition-all ${
+              seleccionados.length === 0
+                ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed border-zinc-800 shadow-none'
+                : 'bg-[#00ff41] shadow-[4px_4px_0px_#ffffff] hover:shadow-[6px_6px_0px_#ffffff] hover:-translate-x-0.5 hover:-translate-y-0.5'
+            }`}
+            onClick={(e) => { if (seleccionados.length === 0) e.preventDefault() }}
+          >
+            CONTINUAR <ArrowRight className="h-5 w-5" />
+          </Link>
+        </div>
+      </div>
+
+      {/* Barra fija mobile */}
+      <div className="fixed bottom-0 inset-x-0 z-40 border-t-2 border-[#00ff41] bg-black/95 backdrop-blur-md sm:hidden">
+        <div className="px-4 py-3 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[10px] font-mono tracking-widest text-zinc-500">
+              {seleccionados.length} SELECCIONADO{seleccionados.length !== 1 ? 'S' : ''}
+            </p>
+            <p className="truncate text-sm font-black text-white">
+              {seleccionados.length > 0 ? seleccionados.join(', ') : 'Ninguno'}
+            </p>
+            <p className="text-xs font-bold text-[#00ff41]">${total.toLocaleString('es-AR')}</p>
+          </div>
+          <Link
+            href={seleccionados.length > 0 ? `/registro?numeros=${seleccionados.join(',')}` : '#'}
+            aria-disabled={seleccionados.length === 0}
+            className={`shrink-0 inline-flex items-center gap-1.5 border-2 border-black px-4 py-3 text-sm font-black transition-all ${
+              seleccionados.length === 0
+                ? 'bg-zinc-800 text-zinc-500 border-zinc-800'
+                : 'bg-[#00ff41] text-black shadow-[3px_3px_0px_#ffffff]'
+            }`}
+            onClick={(e) => { if (seleccionados.length === 0) e.preventDefault() }}
+          >
+            CONTINUAR <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      </div>
+    </div>
+  )
+}
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useSearchParams, useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { registroSchema, type RegistroInput } from '@/lib/schemas'
+import { ArrowLeft, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react'
+
+const PRECIO_NUMERO = 5000 // demo; en prod leer de config
+
+export default function RegistroPage() {
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [successData, setSuccessData] = useState<{
+    ordenId: string
+    numeros: string[]
+    montoTotal: number
+    initPoint: string | null
+    expiraEn: string
+  } | null>(null)
+
+  const numerosParam = searchParams.get('numeros')
+  const numeros = numerosParam ? numerosParam.split(',').sort() : []
+
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors },
+    reset,
+  } = useForm<RegistroInput>({
+    resolver: zodResolver(registroSchema),
+    defaultValues: {
+      nombre: '',
+      apellido: '',
+      dni: '',
+      email: '',
+      telefono: '',
+      aceptoBases: false,
+      aceptoDatos: false,
+      numeros: numeros,
+      website_hp: '',
+    },
+  })
+
+  useEffect(() => {
+    if (numeros.length > 0) {
+      reset({ ...reset, numeros })
+    }
+  }, [numeros, reset])
+
+  const onSubmit = async (data: RegistroInput) => {
+    setIsSubmitting(true)
+    setSubmitError(null)
+
+    try {
+      const res = await fetch('/api/reserva', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      })
+
+      const result = await res.json()
+
+      if (!res.ok) {
+        if (result.details) {
+          // Errores de validación Zod
+          result.details.forEach((e: any) => {
+            if (e.path) setError(e.path[0], { message: e.message })
+          })
+        }
+        throw new Error(result.error || 'Error al procesar la reserva')
+      }
+
+      setSuccessData(result)
+      reset()
+    } catch (err: any) {
+      setSubmitError(err.message)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const total = numeros.length * PRECIO_NUMERO
+
+  if (numeros.length === 0) {
+    return (
+      <div className="min-h-screen bg-black text-white flex items-center justify-center px-4">
+        <div className="text-center max-w-md">
+          <AlertCircle className="h-16 w-16 text-zinc-700 mx-auto mb-4" />
+          <h1 className="text-2xl font-black mb-2">No hay números seleccionados</h1>
+          <p className="text-zinc-400 mb-6">Volvé a la grilla y elegí al menos un número para continuar.</p>
+          <Link
+            href="/numeros"
+            className="inline-flex items-center gap-2 border-2 border-black bg-[#00ff41] px-6 py-3 font-black text-black shadow-[4px_4px_0px_#ffffff] hover:shadow-[6px_6px_0px_#ffffff] hover:-translate-x-0.5 hover:-translate-y-0.5 transition-all"
+          >
+            ELEGIR NÚMEROS <ArrowLeft className="h-5 w-5 rotate-180" />
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  if (successData) {
+    const expira = new Date(successData.expiraEn).toLocaleTimeString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })
+    return (
+      <div className="min-h-screen bg-black text-white flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md">
+          <div className="border-2 border-[#00ff41] bg-zinc-950 shadow-[4px_4px_0px_#00ff41] p-6 sm:p-8">
+            <div className="text-center mb-6">
+              <div className="inline-flex h-16 w-16 items-center justify-center border-2 border-black bg-[#00ff41] mb-4">
+                <CheckCircle2 className="h-8 w-8 text-black" />
+              </div>
+              <h1 className="text-2xl font-black">¡RESERVA CONFIRMADA!</h1>
+              <p className="text-zinc-400 mt-1">Tu orden fue creada. Tenés 30 minutos para pagar.</p>
+            </div>
+
+            <div className="space-y-3 mb-6 border-t border-zinc-800 pt-6">
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">Números</span>
+                <span className="font-mono font-bold text-white text-lg">{successData.numeros.join(', ')}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">Total</span>
+                <span className="font-black text-[#00ff41] text-xl">${successData.montoTotal.toLocaleString('es-AR')}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">Expira</span>
+                <span className="font-mono font-bold text-yellow-400">{expira}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">Orden</span>
+                <span className="font-mono text-xs text-zinc-500 truncate max-w-[180px]">{successData.ordenId}</span>
+              </div>
+            </div>
+
+            {successData.initPoint ? (
+              <a
+                href={successData.initPoint}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block w-full text-center border-2 border-black bg-[#00ff41] px-6 py-3.5 font-black text-black shadow-[4px_4px_0px_#ffffff] hover:shadow-[6px_6px_0px_#ffffff] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0 active:shadow-[2px_2px_0px_#ffffff] transition-all"
+              >
+                PAGAR EN MERCADO PAGO
+              </a>
+            ) : (
+              <div className="text-center text-zinc-500 text-sm p-4 border-2 border-zinc-800 bg-zinc-900">
+                Revisá tu email para el link de pago. Si no llega, probá reintentar desde la página de tu reserva.
+              </div>
+            )}
+
+            <p className="mt-4 text-center text-xs text-zinc-500">
+              También te enviamos un email a <strong className="text-white">la dirección registrada</strong> con el link de pago.
+            </p>
+
+            <div className="mt-6 flex gap-3">
+              <Link
+                href="/"
+                className="flex-1 text-center border-2 border-zinc-700 px-4 py-2.5 text-sm font-bold text-white hover:border-[#00ff41] hover:text-[#00ff41] transition-colors"
+              >
+                VER PREMIOS
+              </Link>
+              <Link
+                href="/numeros"
+                className="flex-1 text-center border-2 border-zinc-700 px-4 py-2.5 text-sm font-bold text-white hover:border-[#00ff41] hover:text-[#00ff41] transition-colors"
+              >
+                ELEGIR MÁS
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-black text-white pb-32 sm:pb-10">
+      <div className="container mx-auto max-w-2xl px-4 py-8">
+        <Link href="/numeros" className="inline-flex items-center gap-1 text-xs font-mono text-zinc-500 hover:text-[#00ff41] transition-colors mb-6">
+          <ArrowLeft className="h-3.5 w-3.5" /> VOLVER A GRILLA
+        </Link>
+
+        <h1 className="text-2xl font-black tracking-tight sm:text-3xl mb-1">COMPLETÁ TUS DATOS</h1>
+        <p className="text-zinc-400 mb-6">Los números <strong className="text-white">{numeros.join(', ')}</strong> están reservados por 30 minutos.</p>
+
+        <div className="mb-6 flex items-center justify-between border-2 border-zinc-800 bg-zinc-950 p-4">
+          <div>
+            <p className="text-xs font-mono tracking-widest text-zinc-500">SELECCIONADOS</p>
+            <p className="text-lg font-black text-white">{numeros.join(', ')}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-xs font-mono tracking-widest text-zinc-500">TOTAL</p>
+            <p className="text-2xl font-black text-[#00ff41]">${total.toLocaleString('es-AR')}</p>
+          </div>
+        </div>
+
+        {submitError && (
+          <div className="mb-5 flex items-start gap-2 border border-red-800 bg-red-950/30 px-4 py-3 text-xs text-red-300">
+            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+            <p>{submitError}</p>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="nombre" className="block text-xs font-mono tracking-widest text-zinc-400 mb-1.5">
+                NOMBRE
+              </label>
+              <input
+                {...register('nombre')}
+                id="nombre"
+                type="text"
+                autoComplete="given-name"
+                className={`w-full border-2 bg-zinc-950 px-4 py-3 font-mono text-white transition-colors ${
+                  errors.nombre ? 'border-red-700 focus:border-red-500' : 'border-zinc-700 focus:border-[#00ff41]'
+                }`}
+                placeholder="Juan"
+                disabled={isSubmitting}
+              />
+              {errors.nombre && (
+                <p className="mt-1 text-xs text-red-400">{errors.nombre.message}</p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="apellido" className="block text-xs font-mono tracking-widest text-zinc-400 mb-1.5">
+                APELLIDO
+              </label>
+              <input
+                {...register('apellido')}
+                id="apellido"
+                type="text"
+                autoComplete="family-name"
+                className={`w-full border-2 bg-zinc-950 px-4 py-3 font-mono text-white transition-colors ${
+                  errors.apellido ? 'border-red-700 focus:border-red-500' : 'border-zinc-700 focus:border-[#00ff41]'
+                }`}
+                placeholder="Pérez"
+                disabled={isSubmitting}
+              />
+              {errors.apellido && (
+                <p className="mt-1 text-xs text-red-400">{errors.apellido.message}</p>
+              )}
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="dni" className="block text-xs font-mono tracking-widest text-zinc-400 mb-1.5">
+                DNI (sin puntos)
+              </label>
+              <input
+                {...register('dni')}
+                id="dni"
+                type="text"
+                inputMode="numeric"
+                className={`w-full border-2 bg-zinc-950 px-4 py-3 font-mono text-white transition-colors ${
+                  errors.dni ? 'border-red-700 focus:border-red-500' : 'border-zinc-700 focus:border-[#00ff41]'
+                }`}
+                placeholder="12345678"
+                disabled={isSubmitting}
+              />
+              {errors.dni && <p className="mt-1 text-xs text-red-400">{errors.dni.message}</p>}
+            </div>
+
+            <div>
+              <label htmlFor="telefono" className="block text-xs font-mono tracking-widest text-zinc-400 mb-1.5">
+                TELÉFONO (con código de área)
+              </label>
+              <input
+                {...register('telefono')}
+                id="telefono"
+                type="tel"
+                inputMode="tel"
+                className={`w-full border-2 bg-zinc-950 px-4 py-3 font-mono text-white transition-colors ${
+                  errors.telefono ? 'border-red-700 focus:border-red-500' : 'border-zinc-700 focus:border-[#00ff41]'
+                }`}
+                placeholder="1112345678"
+                disabled={isSubmitting}
+              />
+              {errors.telefono && <p className="mt-1 text-xs text-red-400">{errors.telefono.message}</p>}
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="email" className="block text-xs font-mono tracking-widest text-zinc-400 mb-1.5">
+              EMAIL
+            </label>
+            <input
+              {...register('email')}
+              id="email"
+              type="email"
+              autoComplete="email"
+              className={`w-full border-2 bg-zinc-950 px-4 py-3 font-mono text-white transition-colors ${
+                errors.email ? 'border-red-700 focus:border-red-500' : 'border-zinc-700 focus:border-[#00ff41]'
+              }`}
+              placeholder="tu@email.com"
+              disabled={isSubmitting}
+            />
+            {errors.email && <p className="mt-1 text-xs text-red-400">{errors.email.message}</p>}
+          </div>
+
+          <div className="space-y-3 border-2 border-zinc-800 bg-zinc-950 p-4">
+            <p className="text-xs font-mono tracking-widest text-zinc-400 mb-3">ACEPTACIONES REQUERIDAS</p>
+
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                {...register('aceptoBases')}
+                type="checkbox"
+                className="mt-1 h-4 w-4 border-2 border-zinc-600 bg-zinc-900 rounded appearance-none checked:bg-[#00ff41] checked:border-black focus:ring-2 focus:ring-[#00ff41] focus:ring-offset-2 focus:ring-offset-black"
+              />
+              <div className="text-sm text-zinc-300 leading-relaxed">
+                <span className="font-bold text-white">Acepto las bases y condiciones</span> del sorteo organizado por Armería El Destino.
+              </div>
+            </label>
+            {errors.aceptoBases && <p className="ml-7 text-xs text-red-400">{errors.aceptoBases.message}</p>}
+
+            <label className="flex items-start gap-3 cursor-pointer">
+              <input
+                {...register('aceptoDatos')}
+                type="checkbox"
+                className="mt-1 h-4 w-4 border-2 border-zinc-600 bg-zinc-900 rounded appearance-none checked:bg-[#00ff41] checked:border-black focus:ring-2 focus:ring-[#00ff41] focus:ring-offset-2 focus:ring-offset-black"
+              />
+              <div className="text-sm text-zinc-300 leading-relaxed">
+                <span className="font-bold text-white">Acepto el tratamiento de mis datos personales</span> para gestión del sorteo y contacto en caso de ganar.
+              </div>
+            </label>
+            {errors.aceptoDatos && <p className="ml-7 text-xs text-red-400">{errors.aceptoDatos.message}</p>}
+          </div>
+
+          <input type="hidden" {...register('numeros')} />
+          <input type="hidden" {...register('website_hp')} tabIndex={-1} autoComplete="off" />
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className={`w-full border-2 px-6 py-4 font-black text-base transition-all ${
+              isSubmitting
+                ? 'bg-zinc-800 text-zinc-500 border-zinc-700 cursor-not-allowed'
+                : 'bg-[#00ff41] border-black text-black shadow-[4px_4px_0px_#ffffff] hover:shadow-[6px_6px_0px_#ffffff] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0 active:shadow-[2px_2px_0px_#ffffff]'
+            }`}
+          >
+            {isSubmitting ? (
+              <span className="flex items-center justify-center gap-2">
+                <Loader2 className="h-5 w-5 animate-spin" />
+                PROCESANDO RESERVA...
+              </span>
+            ) : (
+              `CONFIRMAR RESERVA Y PAGAR $${total.toLocaleString('es-AR')}`
+            )}
+          </button>
+        </form>
+
+        <p className="mt-4 text-center text-xs text-zinc-500 font-mono">
+          Tus datos son confidenciales. No compartimos ni vendemos tu información.
+        </p>
+      </div>
+    </div>
+  )
+}
+'use client'
+
+import Link from 'next/link'
+import { ShieldCheck, Share2, MessageCircleCode } from 'lucide-react'
+
+interface NavbarProps {
+  libresCount?: number
+}
+
+export function Navbar({ libresCount = 100 }: NavbarProps) {
+  return (
+    <header className="sticky top-0 z-40 w-full border-b-2 border-zinc-800 bg-black/90 backdrop-blur-md">
+      <div className="container mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
+        {/* Logo */}
+        <Link href="/" className="flex items-center gap-2 group">
+          <div className="flex h-9 w-9 items-center justify-center border-2 border-[#00ff41] bg-black text-[#00ff41] shadow-[2px_2px_0px_#00ff41] group-hover:bg-[#00ff41] group-hover:text-black transition-colors">
+            <ShieldCheck className="h-5 w-5" />
+          </div>
+          <span className="font-mono text-lg font-black tracking-wider text-white">
+            EL DESTINO
+          </span>
+        </Link>
+
+        {/* Counter & Action */}
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 border border-zinc-800 bg-zinc-900/80 px-3 py-1 text-xs font-mono">
+            <span className="h-2 w-2 rounded-full bg-[#00ff41] animate-pulse" />
+            <span className="text-zinc-400">DISPONIBLES:</span>
+            <span className="font-bold text-[#00ff41] text-sm">{libresCount}</span>
+          </div>
+
+          <Link
+            href="/disponibles"
+            className="hidden sm:flex items-center gap-1.5 border-2 border-zinc-700 bg-zinc-900 px-3 py-1 text-xs font-bold text-white hover:border-[#00ff41] hover:text-[#00ff41] transition-colors"
+          >
+            <Share2 className="h-3.5 w-3.5" />
+            DISPONIBLES
+          </Link>
+        </div>
+      </div>
+    </header>
+  )
+}
+'use client'
+
+import { CheckCircle2, Clock, Lock, Crown } from 'lucide-react'
+import type { Numero } from '@/types'
+
+interface NumberGridProps {
+  numeros: Numero[]
+  seleccionados: string[]
+  onToggle: (numero: string) => void
+  disabled?: boolean
+}
+
+export function NumberGrid({ numeros, seleccionados, onToggle, disabled = false }: NumberGridProps) {
+  const sorted = [...numeros].sort((a, b) => parseInt(a.numero) - parseInt(b.numero))
+
+  return (
+    <div
+      role="grid"
+      aria-label="Grilla de números del 00 al 99"
+      className="grid grid-cols-10 gap-1.5 sm:gap-2.5"
+    >
+      {sorted.map((n) => {
+        const isSelected = seleccionados.includes(n.numero)
+        const isLibre = n.estado === 'libre'
+        const isReservado = n.estado === 'reservado'
+        const isVendido = n.estado === 'vendido'
+
+        let buttonClasses = ''
+        if (isVendido) {
+          buttonClasses = 'bg-zinc-950 border-zinc-800 text-zinc-600 shadow-[inset_0_0_0_1px_#222] cursor-not-allowed opacity-80'
+        } else if (isReservado) {
+          buttonClasses = 'bg-yellow-950/60 border-yellow-800 text-yellow-600 shadow-[1px_1px_0px_#854d0e] cursor-not-allowed'
+        } else if (isSelected) {
+          buttonClasses = 'bg-[#00ff41] border-black text-black shadow-[3px_3px_0px_#ffffff] -translate-x-0.5 -translate-y-0.5 hover:shadow-[4px_4px_0px_#ffffff] active:translate-x-0 active:translate-y-0 active:shadow-[1px_1px_0px_#ffffff]'
+        } else {
+          buttonClasses = 'bg-zinc-900 border-zinc-700 text-white shadow-[2px_2px_0px_#00ff41] hover:bg-zinc-800 hover:border-[#00ff41] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_#00ff41] active:translate-x-0 active:translate-y-0 active:shadow-[1px_1px_0px_#00ff41]'
+        }
+
+        return (
+          <button
+            key={n.numero}
+            type="button"
+            role="gridcell"
+            aria-selected={isSelected}
+            aria-label={`Número ${n.numero}: ${isLibre ? 'Disponible' : isReservado ? 'Reservado' : 'Vendido'}${isSelected ? ', seleccionado' : ''}`}
+            aria-disabled={disabled || !isLibre}
+            tabIndex={!isLibre || disabled ? -1 : 0}
+            disabled={disabled || !isLibre}
+            onClick={() => isLibre && onToggle(n.numero)}
+            className={`relative flex aspect-square flex-col items-center justify-center border-2 font-mono font-black transition-all duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00ff41] focus-visible:ring-offset-2 focus-visible:ring-offset-black ${buttonClasses} ${
+              disabled ? 'opacity-50 pointer-events-none' : ''
+            }`}
+          >
+            <span className="text-base leading-none sm:text-xl">{n.numero}</span>
+            
+            <span className="mt-0.5 hidden sm:flex">
+              {isVendido && <Lock className="h-2.5 w-2.5 text-zinc-500" />}
+              {isReservado && <Clock className="h-2.5 w-2.5 text-yellow-600" />}
+              {isLibre && isSelected && <CheckCircle2 className="h-3 w-3 text-black" />}
+              {isLibre && !isSelected && <Crown className="h-2 w-2 text-[#00ff41]/50" />}
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+'use client'
+
+import { useState } from 'react'
+import Link from 'next/link'
+import { MessageCircle, X, HelpCircle, ChevronDown, ChevronUp, ArrowRight, CheckCircle2, Clock } from 'lucide-react'
+
+const FAQS = [
+  { pregunta: '¿Cómo participo?', respuesta: 'Elegí tus números en la grilla, completá el formulario con tus datos y pagá con Mercado Pago. Tu reserva dura 30 minutos.' },
+  { pregunta: '¿Cuánto cuesta cada número?', respuesta: 'El precio por número se muestra en la pantalla principal. Lo actualizamos automáticamente.' },
+  { pregunta: '¿Qué métodos de pago aceptan?', respuesta: 'Mercado Pago: tarjeta de crédito/débito, dinero en cuenta y transferencia. Excluimos métodos de acreditación diferida (Rapipago/Pago Fácil) para confirmar al instante.' },
+  { pregunta: '¿Cuándo es el sorteo y cómo me entero si gané?', respuesta: 'La fecha y los premios están en la pantalla principal. Te avisamos por WhatsApp y email. Los números ganadores salen por quiniela nocturna / escribano.' },
+  { pregunta: '¿Qué pasa si mi pago tarda más de 30 min?', respuesta: 'Si la reserva venció y otro ya tomó tu número, tu pago pasa a revisión manual. Te contactamos para reasignar o reembolsar.' },
+  { pregunta: '¿Puedo elegir varios números?', respuesta: 'Sí, podés elegir todos los que quieras en una sola operación. El monto es precio x cantidad.' },
+]
+
+export function ChatbotWidget() {
+  const [isOpen, setIsOpen] = useState(false)
+  const [step, setStep] = useState<'menu' | 'faq' | 'consulta'>('menu')
+  const [expandedFaq, setExpandedFaq] = useState<string | null>(null)
+
+  return (
+    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+      {/* Panel */}
+      {isOpen && (
+        <div className="w-[340px] max-w-[calc(100vw-2rem)] border-2 border-[#00ff41] bg-zinc-950 shadow-[6px_6px_0px_#00ff41] flex flex-col overflow-hidden">
+          {/* Header */}
+          <div className="flex items-center justify-between border-b-2 border-zinc-800 bg-zinc-900 px-4 py-3">
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-8 border-2 border-[#00ff41] bg-black flex items-center justify-center">
+                <MessageCircle className="h-4 w-4 text-[#00ff41]" />
+              </div>
+              <div>
+                <p className="text-sm font-black text-white leading-tight">ASISTENTE</p>
+                <p className="text-[10px] font-mono text-zinc-500 leading-tight">EL DESTINO • AUTO</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setIsOpen(false)}
+              aria-label="Cerrar asistente"
+              className="text-zinc-500 hover:text-white transition-colors p-1"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          {/* Content */}
+          <div className="max-h-[480px] overflow-y-auto p-4 space-y-4 bg-black">
+            {step === 'menu' && (
+              <>
+                <div className="space-y-2">
+                  <p className="text-sm text-zinc-300 font-medium">
+                    ¡Hola! Soy el asistente de <strong className="text-white">Armería El Destino</strong>. ¿En qué te ayudo?
+                  </p>
+                </div>
+
+                <div className="grid gap-2">
+                  <Link
+                    href="/numeros"
+                    onClick={() => setIsOpen(false)}
+                    className="flex items-center justify-between border-2 border-zinc-700 bg-zinc-900 px-4 py-3 text-sm font-bold text-white hover:border-[#00ff41] hover:text-[#00ff41] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_#00ff41] transition-all"
+                  >
+                    <span>🎲 Elegir números</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+
+                  <button
+                    onClick={() => setStep('consulta')}
+                    className="flex items-center justify-between border-2 border-zinc-700 bg-zinc-900 px-4 py-3 text-sm font-bold text-white hover:border-[#00ff41] hover:text-[#00ff41] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_#00ff41] transition-all text-left"
+                  >
+                    <span>🔍 Consultar mi reserva</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+
+                  <button
+                    onClick={() => setStep('faq')}
+                    className="flex items-center justify-between border-2 border-zinc-700 bg-zinc-900 px-4 py-3 text-sm font-bold text-white hover:border-[#00ff41] hover:text-[#00ff41] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_#00ff41] transition-all text-left"
+                  >
+                    <span>❓ Preguntas frecuentes</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+
+                  <a
+                    href="https://wa.me/?text=Hola,%20quiero%20info%20del%20sorteo"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between border-2 border-zinc-700 bg-[#00ff41]/10 px-4 py-3 text-sm font-bold text-[#00ff41] hover:bg-[#00ff41] hover:text-black transition-all"
+                  >
+                    <span>💬 Hablar por WhatsApp</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </a>
+                </div>
+              </>
+            )}
+
+            {step === 'faq' && (
+              <div className="space-y-2">
+                <button
+                  onClick={() => setStep('menu')}
+                  className="text-xs font-mono text-zinc-500 hover:text-[#00ff41] flex items-center gap-1 mb-2"
+                >
+                  ← Volver al menú
+                </button>
+                {FAQS.map((faq) => {
+                  const isExpanded = expandedFaq === faq.pregunta
+                  return (
+                    <div key={faq.pregunta} className="border border-zinc-800 bg-zinc-900/50">
+                      <button
+                        onClick={() => setExpandedFaq(isExpanded ? null : faq.pregunta)}
+                        className="w-full flex items-center justify-between px-3 py-2.5 text-left text-xs font-bold text-white hover:text-[#00ff41] transition-colors"
+                        aria-expanded={isExpanded}
+                      >
+                        <span>{faq.pregunta}</span>
+                        {isExpanded ? <ChevronUp className="h-4 w-4 text-[#00ff41]" /> : <ChevronDown className="h-4 w-4 text-zinc-500" />}
+                      </button>
+                      {isExpanded && (
+                        <div className="border-t border-zinc-800 px-3 py-2.5 text-xs text-zinc-400 leading-relaxed bg-black">
+                          {faq.respuesta}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+
+            {step === 'consulta' && (
+              <div className="space-y-3">
+                <button
+                  onClick={() => setStep('menu')}
+                  className="text-xs font-mono text-zinc-500 hover:text-[#00ff41] flex items-center gap-1"
+                >
+                  ← Volver al menú
+                </button>
+                <p className="text-sm text-zinc-300 font-medium">
+                  Para consultar tu estado, ingresá a tu email: te enviamos el link de pago y la confirmación.
+                </p>
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-xs border border-zinc-800 bg-zinc-900/50 px-3 py-2.5">
+                    <CheckCircle2 className="h-4 w-4 text-[#00ff41] shrink-0" />
+                    <span className="text-zinc-300">Si pagaste: <strong className="text-white">Confirmado 🎉</strong></span>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs border border-zinc-800 bg-zinc-900/50 px-3 py-2.5">
+                    <Clock className="h-4 w-4 text-yellow-500 shrink-0" />
+                    <span className="text-zinc-300">Si está en revisión: <strong className="text-white">⏳ En revisión manual</strong></span>
+                  </div>
+                </div>
+                <Link
+                  href="/numeros"
+                  onClick={() => setIsOpen(false)}
+                  className="flex items-center justify-center gap-2 border-2 border-[#00ff41] bg-[#00ff41] px-4 py-3 text-sm font-black text-black hover:bg-black hover:text-[#00ff41] transition-colors"
+                >
+                  Ver mis números <ArrowRight className="h-4 w-4" />
+                </Link>
+                <p className="text-[11px] text-zinc-500 text-center font-mono">
+                  ¿Perdiste el email? Escribinos por WhatsApp.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Footer */}
+          <div className="border-t-2 border-zinc-800 bg-zinc-900 px-4 py-2.5">
+            <p className="text-center text-[10px] font-mono text-zinc-500 tracking-wider">
+              SIN LLM • RESPUESTA INMEDIATA
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Button */}
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        aria-label={isOpen ? 'Cerrar asistente' : 'Abrir asistente'}
+        aria-expanded={isOpen}
+        className="group flex h-14 w-14 items-center justify-center border-2 border-black bg-[#00ff41] text-black shadow-[4px_4px_0px_#ffffff] hover:shadow-[6px_6px_0px_#ffffff] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0 active:shadow-[2px_2px_0px_#ffffff] transition-all"
+      >
+        {isOpen ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
+      </button>
+    </div>
+  )
+}
