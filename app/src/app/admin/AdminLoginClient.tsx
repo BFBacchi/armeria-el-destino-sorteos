@@ -66,39 +66,39 @@ export function AdminLoginClient() {
   }
 
   return (
-    <div className="min-h-screen bg-black text-white flex items-center justify-center px-4">
+    <div className="min-h-screen bg-obsidian-950 text-obsidian-100 flex items-center justify-center px-4 font-sans">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 group mb-6">
-            <div className="flex h-12 w-12 items-center justify-center border-2 border-[#00ff41] bg-black text-[#00ff41] shadow-[2px_2px_0px_#00ff41] group-hover:bg-[#00ff41] group-hover:text-black transition-colors">
-              <ShieldCheck className="h-6 w-6" />
+          <Link href="/" className="inline-flex items-center gap-3 group mb-8">
+            <div className="flex h-14 w-14 items-center justify-center border border-gold-500/30 bg-obsidian-900 text-gold-500 rounded-lg group-hover:bg-gold-500/10 transition-colors">
+              <ShieldCheck className="h-7 w-7" />
             </div>
-            <span className="font-mono text-xl font-black tracking-wider text-white">EL DESTINO</span>
+            <span className="font-display text-2xl font-bold tracking-tight text-white">EL DESTINO</span>
           </Link>
-          <h1 className="text-2xl font-black tracking-tight">PANEL DE ADMINISTRACIÓN</h1>
-          <p className="mt-1 text-zinc-500 text-sm">Acceso restringido a emails autorizados</p>
+          <h1 className="text-xl font-medium tracking-wide text-obsidian-300">PANEL DE ADMINISTRACIÓN</h1>
+          <p className="mt-2 text-obsidian-500 text-sm">Acceso restringido para el equipo</p>
         </div>
 
-        <div className="border-2 border-zinc-800 bg-zinc-950 shadow-[4px_4px_0px_#00ff41] p-6 sm:p-8">
+        <div className="bg-obsidian-900/50 border border-obsidian-800 p-8 rounded-2xl shadow-xl backdrop-blur-sm">
           {error && (
-            <div className="mb-5 flex items-start gap-2 border border-red-800 bg-red-950/30 px-4 py-3 text-xs text-red-300">
+            <div className="mb-6 flex items-start gap-3 border border-red-900/50 bg-red-950/20 px-4 py-3 text-xs text-red-200 rounded-md">
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               <p>{error}</p>
             </div>
           )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
             <div>
-              <label htmlFor="email" className="block text-xs font-mono tracking-widest text-zinc-400 mb-1.5">
-                EMAIL AUTORIZADO
+              <label htmlFor="email" className="block text-[10px] uppercase tracking-widest text-obsidian-400 mb-2">
+                Email
               </label>
               <input
                 {...register('email')}
                 id="email"
                 type="email"
                 autoComplete="email"
-                className={`w-full border-2 bg-zinc-950 px-4 py-3 font-mono text-white transition-colors ${
-                  errors.email ? 'border-red-700 focus:border-red-500' : 'border-zinc-700 focus:border-[#00ff41]'
+                className={`w-full border bg-obsidian-950 px-4 py-2.5 text-obsidian-100 rounded-md transition-all focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500 ${
+                  errors.email ? 'border-red-700' : 'border-obsidian-700'
                 }`}
                 placeholder="admin@armeriaeldestino.com"
                 disabled={isLoading}
@@ -107,8 +107,8 @@ export function AdminLoginClient() {
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-xs font-mono tracking-widest text-zinc-400 mb-1.5">
-                CONTRASEÑA
+              <label htmlFor="password" className="block text-[10px] uppercase tracking-widest text-obsidian-400 mb-2">
+                Contraseña
               </label>
               <div className="relative">
                 <input
@@ -116,8 +116,8 @@ export function AdminLoginClient() {
                   id="password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
-                  className={`w-full border-2 bg-zinc-950 px-4 py-3 font-mono text-white transition-colors pr-12 ${
-                    errors.password ? 'border-red-700 focus:border-red-500' : 'border-zinc-700 focus:border-[#00ff41]'
+                  className={`w-full border bg-obsidian-950 px-4 py-2.5 text-obsidian-100 rounded-md transition-all focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500 ${
+                    errors.password ? 'border-red-700' : 'border-obsidian-700'
                   }`}
                   placeholder="••••••••"
                   disabled={isLoading}
@@ -125,10 +125,10 @@ export function AdminLoginClient() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-obsidian-500 hover:text-obsidian-300 transition-colors"
                   aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                 >
-                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
               {errors.password && <p className="mt-1 text-xs text-red-400">{errors.password.message}</p>}
@@ -137,26 +137,22 @@ export function AdminLoginClient() {
             <button
               type="submit"
               disabled={isLoading}
-              className={`w-full border-2 px-6 py-3.5 font-black text-base transition-all ${
+              className={`w-full px-6 py-3 rounded-md font-medium text-sm transition-all flex items-center justify-center gap-2 ${
                 isLoading
-                  ? 'bg-zinc-800 text-zinc-500 border-zinc-700 cursor-not-allowed'
-                  : 'bg-[#00ff41] border-black text-black shadow-[4px_4px_0px_#ffffff] hover:shadow-[6px_6px_0px_#ffffff] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0 active:shadow-[2px_2px_0px_#ffffff]'
+                  ? 'bg-obsidian-800 text-obsidian-500 cursor-not-allowed'
+                  : 'bg-gold-500 text-obsidian-950 hover:bg-gold-400 shadow-lg shadow-gold-900/20'
               }`}
             >
               {isLoading ? (
-                <span className="flex items-center justify-center gap-2">
-                  <Loader2 className="h-5 w-5 animate-spin" />
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
                   ACCEDIENDO...
-                </span>
+                </>
               ) : (
-                'ACCEDER AL PANEL'
+                'ACCEDER'
               )}
             </button>
           </form>
-
-          <p className="mt-6 text-center text-xs text-zinc-500 font-mono">
-            Solo emails configurados en <span className="text-white">admin_emails</span> pueden entrar.
-          </p>
         </div>
       </div>
     </div>
