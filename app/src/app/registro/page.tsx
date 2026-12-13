@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { registroSchema, type RegistroInput } from '@/lib/schemas'
 import { ArrowLeft, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react'
+import { createClient } from '@/lib/supabase'
 
 const PRECIO_NUMERO = 5000 // demo; en prod leer de config
 
