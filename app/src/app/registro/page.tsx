@@ -25,6 +25,31 @@ function RegistroFormContent() {
 
   const numerosParam = searchParams.get('numeros')
   const numeros = numerosParam ? numerosParam.split(',').sort() : []
+  const [precioPorNumero, setPrecioPorNumero] = useState<number>(5000)
+
+  useEffect(() => {
+    setValue('numeros', numeros)
+  }, [numerosParam, setValue])
+
+  useEffect(() => {
+    async function fetchSorteo() {
+      const supabase = createClient()
+      const { data } = await supabase
+        .from('sorteos')
+        .select('precio_por_numero')
+        .eq('estado', 'activo')
+        .order('fecha_sorteo', { ascending: true })
+        .limit(1)
+        .maybeSingle()
+      
+      if (data) {
+        setPrecioPorNumero(Number(data.precio_por_numero))
+      }
+    }
+    fetchSorteo()
+  }, [])
+
+  const total = numeros.length * precioPorNumero
 
   const {
     register,
@@ -40,12 +65,6 @@ function RegistroFormContent() {
       website_hp: '',
     },
   })
-
-  useEffect(() => {
-    setValue('numeros', numeros)
-  }, [numerosParam, setValue])
-
-  const total = numeros.length * PRECIO_NUMERO
 
   const onSubmit = async (data: RegistroInput) => {
     // Honeypot check
@@ -173,40 +192,40 @@ function RegistroFormContent() {
   return (
     <div className="container mx-auto max-w-xl px-4 py-12">
       <div className="mb-6 flex items-center justify-between">
-        <Link href="/numeros" className="inline-flex items-center gap-2 text-xs font-mono text-zinc-400 hover:text-[#00ff41] transition-colors">
+        <Link href="/numeros" className="inline-flex items-center gap-1.5 text-xs font-mono text-obsidian-400 hover:text-gold-400 transition-colors">
           <ArrowLeft className="h-4 w-4" />
           VOLVER A LA GRILLA
         </Link>
-        <span className="text-xs font-mono text-[#00ff41] bg-[#00ff41]/10 border border-[#00ff41] px-2.5 py-1">
+        <span className="text-xs font-mono text-gold-400 bg-gold-500/10 border border-gold-500/30 px-2.5 py-1">
           {numeros.length} {numeros.length === 1 ? 'número seleccionado' : 'números seleccionados'}
         </span>
       </div>
 
-      <div className="border-2 border-zinc-800 bg-zinc-950 p-6 sm:p-8 shadow-[6px_6px_0px_#00ff41]">
-        <div className="mb-6 border-b-2 border-zinc-800 pb-4">
-          <h1 className="text-2xl font-black tracking-tight">COMPLETÁ TUS DATOS</h1>
-          <p className="mt-1 text-zinc-400 text-sm">
-            Números elegidos: <span className="font-mono text-[#00ff41] font-bold">{numeros.join(', ')}</span> — Total: <span className="text-white font-bold">${total.toLocaleString('es-AR')} ARS</span>
+      <div className="bg-obsidian-900/60 border border-obsidian-800 p-6 sm:p-8 rounded-2xl shadow-xl backdrop-blur-md">
+        <div className="mb-6 border-b border-obsidian-800 pb-4">
+          <h1 className="font-display text-2xl font-bold tracking-tight text-white">COMPLETÁ TUS DATOS</h1>
+          <p className="mt-2 text-obsidian-400 text-sm">
+            Números: <span className="font-mono text-gold-400 font-bold">{numeros.join(', ')}</span> — Total: <span className="text-white font-bold">${total.toLocaleString('es-AR')} ARS</span>
           </p>
         </div>
 
         {submitError && (
-          <div className="mb-6 flex items-start gap-3 border border-red-800 bg-red-950/30 p-4 text-xs text-red-300">
+          <div className="mb-6 flex items-start gap-3 border border-red-900/50 bg-red-950/20 p-4 text-xs text-red-200 rounded-md">
             <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
             <p>{submitError}</p>
           </div>
         )}
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="nombre" className="block text-xs font-mono tracking-widest text-zinc-400 mb-1.5">NOMBRE *</label>
+              <label htmlFor="nombre" className="block text-[10px] uppercase tracking-widest text-obsidian-400 mb-2">NOMBRE *</label>
               <input
                 {...register('nombre')}
                 id="nombre"
                 type="text"
-                className={`w-full border-2 bg-zinc-900 px-4 py-3 font-mono text-white transition-colors ${
-                  errors.nombre ? 'border-red-700 focus:border-red-500' : 'border-zinc-700 focus:border-[#00ff41]'
+                className={`w-full border bg-obsidian-950 px-4 py-2.5 text-obsidian-100 rounded-md transition-all focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500 ${
+                  errors.nombre ? 'border-red-700' : 'border-obsidian-700'
                 }`}
                 placeholder="Juan"
               />
@@ -214,13 +233,13 @@ function RegistroFormContent() {
             </div>
 
             <div>
-              <label htmlFor="apellido" className="block text-xs font-mono tracking-widest text-zinc-400 mb-1.5">APELLIDO *</label>
+              <label htmlFor="apellido" className="block text-[10px] uppercase tracking-widest text-obsidian-400 mb-2">APELLIDO *</label>
               <input
                 {...register('apellido')}
                 id="apellido"
                 type="text"
-                className={`w-full border-2 bg-zinc-900 px-4 py-3 font-mono text-white transition-colors ${
-                  errors.apellido ? 'border-red-700 focus:border-red-500' : 'border-zinc-700 focus:border-[#00ff41]'
+                className={`w-full border bg-obsidian-950 px-4 py-2.5 text-obsidian-100 rounded-md transition-all focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500 ${
+                  errors.apellido ? 'border-red-700' : 'border-obsidian-700'
                 }`}
                 placeholder="Pérez"
               />
@@ -230,14 +249,14 @@ function RegistroFormContent() {
 
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="dni" className="block text-xs font-mono tracking-widest text-zinc-400 mb-1.5">DNI (sin puntos) *</label>
+              <label htmlFor="dni" className="block text-[10px] uppercase tracking-widest text-obsidian-400 mb-2">DNI (sin puntos) *</label>
               <input
                 {...register('dni')}
                 id="dni"
                 type="text"
                 maxLength={8}
-                className={`w-full border-2 bg-zinc-900 px-4 py-3 font-mono text-white transition-colors ${
-                  errors.dni ? 'border-red-700 focus:border-red-500' : 'border-zinc-700 focus:border-[#00ff41]'
+                className={`w-full border bg-obsidian-950 px-4 py-2.5 text-obsidian-100 rounded-md transition-all focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500 ${
+                  errors.dni ? 'border-red-700' : 'border-obsidian-700'
                 }`}
                 placeholder="12345678"
               />
@@ -245,13 +264,13 @@ function RegistroFormContent() {
             </div>
 
             <div>
-              <label htmlFor="telefono" className="block text-xs font-mono tracking-widest text-zinc-400 mb-1.5">TELÉFONO / WHATSAPP *</label>
+              <label htmlFor="telefono" className="block text-[10px] uppercase tracking-widest text-obsidian-400 mb-2">TELÉFONO *</label>
               <input
                 {...register('telefono')}
                 id="telefono"
                 type="tel"
-                className={`w-full border-2 bg-zinc-900 px-4 py-3 font-mono text-white transition-colors ${
-                  errors.telefono ? 'border-red-700 focus:border-red-500' : 'border-zinc-700 focus:border-[#00ff41]'
+                className={`w-full border bg-obsidian-950 px-4 py-2.5 text-obsidian-100 rounded-md transition-all focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500 ${
+                  errors.telefono ? 'border-red-700' : 'border-obsidian-700'
                 }`}
                 placeholder="1112345678"
               />
@@ -260,13 +279,13 @@ function RegistroFormContent() {
           </div>
 
           <div>
-            <label htmlFor="email" className="block text-xs font-mono tracking-widest text-zinc-400 mb-1.5">EMAIL (para enviar comprobante) *</label>
+            <label htmlFor="email" className="block text-[10px] uppercase tracking-widest text-obsidian-400 mb-2">EMAIL *</label>
             <input
               {...register('email')}
               id="email"
               type="email"
-              className={`w-full border-2 bg-zinc-900 px-4 py-3 font-mono text-white transition-colors ${
-                errors.email ? 'border-red-700 focus:border-red-500' : 'border-zinc-700 focus:border-[#00ff41]'
+              className={`w-full border bg-obsidian-950 px-4 py-2.5 text-obsidian-100 rounded-md transition-all focus:ring-2 focus:ring-gold-500/20 focus:border-gold-500 ${
+                errors.email ? 'border-red-700' : 'border-obsidian-700'
               }`}
               placeholder="juan@example.com"
             />
@@ -278,10 +297,10 @@ function RegistroFormContent() {
               <input
                 {...register('aceptoBases')}
                 type="checkbox"
-                className="mt-1 h-4 w-4 border-2 border-zinc-600 bg-zinc-900 rounded appearance-none checked:bg-[#00ff41] checked:border-black focus:ring-2 focus:ring-[#00ff41] focus:ring-offset-2 focus:ring-offset-black"
+                className="mt-1 h-4 w-4 border border-obsidian-600 bg-obsidian-950 rounded appearance-none checked:bg-gold-500 checked:border-gold-500 focus:ring-2 focus:ring-gold-500/20"
               />
-              <div className="text-sm text-zinc-300 leading-relaxed">
-                Acepto las <Link href="/#bases" className="text-[#00ff41] underline underline-offset-4">bases y condiciones</Link> del sorteo.
+              <div className="text-sm text-obsidian-300 leading-relaxed">
+                Acepto las <Link href="/#bases" className="text-gold-400 underline underline-offset-4 hover:text-gold-300">bases y condiciones</Link>.
               </div>
             </label>
             {errors.aceptoBases && <p className="ml-7 text-xs text-red-400">{errors.aceptoBases.message}</p>}
@@ -290,40 +309,37 @@ function RegistroFormContent() {
               <input
                 {...register('aceptoDatos')}
                 type="checkbox"
-                className="mt-1 h-4 w-4 border-2 border-zinc-600 bg-zinc-900 rounded appearance-none checked:bg-[#00ff41] checked:border-black focus:ring-2 focus:ring-[#00ff41] focus:ring-offset-2 focus:ring-offset-black"
+                className="mt-1 h-4 w-4 border border-obsidian-600 bg-obsidian-950 rounded appearance-none checked:bg-gold-500 checked:border-gold-500 focus:ring-2 focus:ring-gold-500/20"
               />
-              <div className="text-sm text-zinc-300 leading-relaxed">
-                <span className="font-bold text-white">Acepto el tratamiento de mis datos personales</span> para gestión del sorteo y contacto en caso de ganar.
+              <div className="text-sm text-obsidian-300 leading-relaxed">
+                <span className="font-bold text-white">Acepto el tratamiento de mis datos personales.</span>
               </div>
             </label>
             {errors.aceptoDatos && <p className="ml-7 text-xs text-red-400">{errors.aceptoDatos.message}</p>}
           </div>
 
-          <input type="hidden" {...register('numeros')} />
-          <input type="hidden" {...register('website_hp')} tabIndex={-1} autoComplete="off" />
-
           <button
             type="submit"
             disabled={isSubmitting}
-            className={`w-full border-2 px-6 py-4 font-black text-base transition-all ${
+            className={`w-full px-6 py-4 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 ${
               isSubmitting
-                ? 'bg-zinc-800 text-zinc-500 border-zinc-700 cursor-not-allowed'
-                : 'bg-[#00ff41] border-black text-black shadow-[4px_4px_0px_#ffffff] hover:shadow-[6px_6px_0px_#ffffff] hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0 active:translate-y-0 active:shadow-[2px_2px_0px_#ffffff]'
+                ? 'bg-obsidian-800 text-obsidian-500 cursor-not-allowed'
+                : 'bg-gold-500 text-obsidian-950 hover:bg-gold-400 shadow-lg shadow-gold-900/20'
             }`}
           >
             {isSubmitting ? (
-              <span className="flex items-center justify-center gap-2">
+              <>
                 <Loader2 className="h-5 w-5 animate-spin" />
-                PROCESANDO RESERVA...
-              </span>
+                PROCESANDO...
+              </>
             ) : (
-              `CONFIRMAR RESERVA Y PAGAR $${total.toLocaleString('es-AR')}`
+              `CONFIRMAR Y PAGAR $${total.toLocaleString('es-AR')}`
             )}
           </button>
         </form>
 
-        <p className="mt-4 text-center text-xs text-zinc-500 font-mono">
-          Tus datos son confidenciales. No compartimos ni vendemos tu información.
+        <p className="mt-6 text-center text-xs text-obsidian-500 font-mono">
+          Tus datos son confidenciales y seguros.
         </p>
       </div>
     </div>
