@@ -6,6 +6,17 @@ export type Json =
   | { [key: string]: Json | undefined }
   | Json[]
 
+export interface Sorteo {
+  id: string
+  titulo: string
+  descripcion: string | null
+  fecha_inicio: string
+  fecha_sorteo: string
+  precio_por_numero: number
+  estado: 'borrador' | 'activo' | 'finalizado' | 'cancelado'
+  creado_en: string | null
+}
+
 export interface Articulo {
   id: string
   titulo: string
@@ -15,6 +26,11 @@ export interface Articulo {
   orden: number | null
   visible: boolean | null
   creado_en: string | null
+  sorteo_id: string | null
+}
+
+export interface SorteoConArticulos extends Sorteo {
+  articulos: Articulo[]
 }
 
 export interface Numero {
@@ -22,6 +38,7 @@ export interface Numero {
   estado: 'libre' | 'reservado' | 'vendido'
   reserva_expira_en: string | null
   orden_id: string | null
+  sorteo_id: string | null
 }
 
 export interface Participante {
@@ -49,6 +66,7 @@ export interface Orden {
   comprobante_url: string | null
   operacion_manual: string | null
   notas_admin: string | null
+  sorteo_id: string | null
   creado_en: string | null
   pagado_en: string | null
 }

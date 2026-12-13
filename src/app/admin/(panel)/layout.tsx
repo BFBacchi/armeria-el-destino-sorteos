@@ -1,11 +1,13 @@
 export const instant = false
 
 import { redirect } from 'next/navigation'
+import { connection } from 'next/server'
 import { createSupabaseServerClient } from '@/lib/supabase-server'
 import { verificarAdmin } from '@/lib/admin'
 import { AdminLayoutClient } from '../AdminLayoutClient'
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  await connection()
   const supabase = await createSupabaseServerClient()
 
   const {

@@ -12,6 +12,7 @@ const FALLBACK_NUMEROS: Numero[] = Array.from({ length: 100 }, (_, i) => ({
   estado: 'libre',
   reserva_expira_en: null,
   orden_id: null,
+  sorteo_id: null,
 }))
 
 export default function NumerosPage() {

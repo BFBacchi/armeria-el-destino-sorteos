@@ -1,11 +1,25 @@
 export const instant = false
 
 import { createAdminClient } from '@/lib/supabase-admin'
-import type { Articulo, Configuracion } from '@/types'
+import type { Articulo, Configuracion, Sorteo } from '@/types'
 import Link from 'next/link'
 import { ArrowRight, Calendar, DollarSign, ShieldCheck, Trophy, Hash, Users, Sparkles, Clock, Lock, Check, CheckCircle2 } from 'lucide-react'
 
-// Datos de respaldo en caso de que Supabase no esté conectado aún
+// Sorteo mockeado: respaldo cuando Supabase todavia no tiene datos reales.
+// Los 3 articulos/premios pertenecen a ESTE sorteo (sorteo_id), igual que en DB.
+const MOCK_SORTEO_ID = 'mock-sorteo-inaugural'
+
+const FALLBACK_SORTEO: Sorteo = {
+  id: MOCK_SORTEO_ID,
+  titulo: 'Sorteo Inaugural — Gran Premio de Armería',
+  descripcion: 'Gran sorteo inaugural de Armería El Destino. Cada número del 00 al 99 participa por todos los premios.',
+  fecha_inicio: '2026-01-01T00:00:00.000Z',
+  fecha_sorteo: '2026-12-31T21:00:00Z',
+  precio_por_numero: 5000,
+  estado: 'activo',
+  creado_en: '2026-01-01T00:00:00.000Z',
+}
+
 const FALLBACK_ARTICULOS: Articulo[] = [
   {
     id: '1',
@@ -15,7 +29,8 @@ const FALLBACK_ARTICULOS: Articulo[] = [
     precio_numero: 5000,
     orden: 1,
     visible: true,
-    creado_en: null,
+    creado_en: '2026-01-01T00:00:00.000Z',
+    sorteo_id: MOCK_SORTEO_ID,
   },
   {
     id: '2',
@@ -25,7 +40,8 @@ const FALLBACK_ARTICULOS: Articulo[] = [
     precio_numero: 5000,
     orden: 2,
     visible: true,
-    creado_en: null,
+    creado_en: '2026-01-01T00:01:00.000Z',
+    sorteo_id: MOCK_SORTEO_ID,
   },
   {
     id: '3',
@@ -35,7 +51,8 @@ const FALLBACK_ARTICULOS: Articulo[] = [
     precio_numero: 5000,
     orden: 3,
     visible: true,
-    creado_en: null,
+    creado_en: '2026-01-01T00:02:00.000Z',
+    sorteo_id: MOCK_SORTEO_ID,
   },
 ]
 
@@ -51,12 +68,55 @@ async function getData() {
   'use cache'
   try {
     const supabase = createAdminClient()
-    
-    const { data: articulosData } = await supabase
+
+    // Sorteo activo: contiene los articulos/premios que se muestran aca.
+    // Si no hay sorteo activo, se cae al mas reciente por fecha de sorteo.
+    const { data: sorteoActivo } = await supabase
+      .from('sorteos')
+      .select('id, titulo, descripcion, fecha_sorteo, precio_por_numero, estado')
+      .eq('estado', 'activo')
+      .order('fecha_sorteo', { ascending: true })
+      .limit(1)
+      .maybeSingle()
+
+    let sorteoParaArticulos = sorteoActivo
+    if (!sorteoParaArticulos) {
+      const { data: sorteoReciente } = await supabase
+        .from('sorteos')
+        .select('id, titulo, descripcion, fecha_sorteo, precio_por_numero, estado')
+        .order('fecha_sorteo', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      sorteoParaArticulos = sorteoReciente
+    }
+
+    let articulosQuery = supabase
       .from('articulos')
       .select('*')
       .eq('visible', true)
-      .order('orden', { ascending: true })
+
+    if (sorteoParaArticulos?.id) {
+      articulosQuery = articulosQuery.eq('sorteo_id', sorteoParaArticulos.id)
+    }
+
+    // Orden de creacion dentro del sorteo (se respeta al renderizar).
+    const { data: articulosDataRaw, error: articulosError } = await articulosQuery
+      .order('creado_en', { ascending: true })
+      .order('id', { ascending: true })
+
+    // Si la migracion de sorteos todavia no fue aplicada (falta la columna
+    // sorteo_id o la tabla sorteos), se listan los visibles sin filtrar por
+    // sorteo para no dejar la home vacia.
+    let articulosData = articulosDataRaw
+    if (articulosError || !articulosData) {
+      const { data: fallbackData } = await supabase
+        .from('articulos')
+        .select('*')
+        .eq('visible', true)
+        .order('creado_en', { ascending: true })
+        .order('id', { ascending: true })
+      articulosData = fallbackData
+    }
     
     const { data: configData } = await supabase
       .from('configuracion')
@@ -75,12 +135,16 @@ async function getData() {
     }
 
     return {
+      // El sorteo manda: si hay sorteo real, sus articulos; si no hay DB/sorteo,
+      // el sorteo mockeado con sus 3 premios (nunca articulos sueltos sin sorteo).
+      sorteo: sorteoParaArticulos ?? FALLBACK_SORTEO,
       articulos: (articulosData && articulosData.length > 0 ? articulosData : FALLBACK_ARTICULOS) as Articulo[],
       config,
       libres: libresCount ?? 100,
     }
   } catch (e) {
     return {
+      sorteo: FALLBACK_SORTEO,
       articulos: FALLBACK_ARTICULOS,
       config: FALLBACK_CONFIG,
       libres: 100,
@@ -102,10 +166,10 @@ function formatFecha(iso: string) {
 }
 
 export default async function Home() {
-  const { articulos, config, libres } = await getData()
+  const { sorteo, articulos, config, libres } = await getData()
   
-  const precio = typeof config.precio_por_numero === 'number' ? config.precio_por_numero : 5000
-  const fechaSorteo = typeof config.fecha_sorteo === 'string' ? config.fecha_sorteo : '2026-12-31T21:00:00Z'
+  const precio = typeof sorteo?.precio_por_numero === 'number' ? sorteo.precio_por_numero : (typeof config.precio_por_numero === 'number' ? config.precio_por_numero : 5000)
+  const fechaSorteo = typeof sorteo?.fecha_sorteo === 'string' ? sorteo.fecha_sorteo : (typeof config.fecha_sorteo === 'string' ? config.fecha_sorteo : '2026-12-31T21:00:00Z')
   const organizador = typeof config.organizador === 'string' ? config.organizador : 'Armería El Destino'
   const bases = typeof config.bases_y_condiciones === 'string' ? config.bases_y_condiciones : FALLBACK_CONFIG.bases_y_condiciones
 
@@ -122,7 +186,7 @@ export default async function Home() {
             {/* Prize Badge */}
             <div className="inline-flex items-center gap-2 rounded-full border border-gold-500/30 bg-gold-500/10 px-4 py-1.5 text-xs font-bold tracking-wider text-gold-400 uppercase mb-8 shadow-sm">
               <Trophy className="h-3.5 w-3.5" />
-              Sorteo Activo • Gran Premio
+              {sorteo?.titulo ? sorteo.titulo : 'Sorteo Activo • Gran Premio'}
             </div>
 
             <h1 className="font-display text-5xl sm:text-7xl lg:text-8xl font-black leading-[1.1] tracking-tight mb-8">

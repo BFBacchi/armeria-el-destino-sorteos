@@ -25,6 +25,7 @@ export function AdminLayoutClient({ children, user }: AdminLayoutClientProps) {
 
   const navItems = [
     { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
+    { href: '/admin/sorteos', label: 'Sorteos', icon: FileText },
     { href: '/admin/participantes', label: 'Participantes y Órdenes', icon: Users },
     { href: '/admin/articulos', label: 'Artículos / Premios', icon: List },
   ]

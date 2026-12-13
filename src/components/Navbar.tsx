@@ -1,6 +1,8 @@
 'use client'
 
 import Link from 'next/link'
+import { useRef } from 'react'
+import { useRouter } from 'next/navigation'
 import { ShieldCheck, Trophy, Sparkles } from 'lucide-react'
 
 interface NavbarProps {
@@ -8,11 +10,35 @@ interface NavbarProps {
 }
 
 export function Navbar({ libresCount = 100 }: NavbarProps) {
+  const router = useRouter()
+  const clickTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const clickCountRef = useRef(0)
+
+  const handleLogoClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    clickCountRef.current += 1
+
+    if (clickCountRef.current === 1) {
+      clickTimeoutRef.current = setTimeout(() => {
+        clickCountRef.current = 0
+      }, 300)
+    } else if (clickCountRef.current === 2) {
+      if (clickTimeoutRef.current) clearTimeout(clickTimeoutRef.current)
+      clickCountRef.current = 0
+      e.preventDefault()
+      router.push('/admin/login')
+    }
+  }
+
   return (
     <header className="sticky top-0 z-40 w-full border-b border-obsidian-800/60 bg-obsidian-950/80 backdrop-blur-xl">
       <div className="container mx-auto flex h-18 max-w-6xl items-center justify-between px-4 sm:px-6">
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-3.5 group">
+        {/* Logo - Double click para acceso admin */}
+        <Link
+          href="/"
+          className="flex items-center gap-3.5 group cursor-pointer select-none"
+          onClick={handleLogoClick}
+          onDoubleClick={(e) => e.preventDefault()}
+        >
           <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-gold-500/40 bg-obsidian-900 text-gold-400 shadow-lg shadow-gold-500/10 group-hover:scale-105 group-hover:bg-gold-500 group-hover:text-obsidian-950 transition-all duration-300">
             <ShieldCheck className="h-6 w-6" />
           </div>

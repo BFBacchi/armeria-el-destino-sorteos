@@ -3,6 +3,12 @@ import { createAdminClient } from '@/lib/supabase-admin'
 import { registroSchema } from '@/lib/schemas'
 import { createMPPreference } from '@/lib/mercadopago'
 import { sendEmailReserva } from '@/lib/email'
+import { z } from 'zod'
+
+// Esquema extendido para reserva (agrega sorteds_id opcional)
+const reservaSchema = registroSchema.extend({
+  sorteo_id: z.string().optional(),
+})
 
 // Rate limiting en memoria (simple). Para producción en Vercel usar Upstash o similar.
 const ipRequests = new Map<string, number[]>()
@@ -27,7 +33,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Datos inválidos' }, { status: 400 })
     }
 
-    const validated = registroSchema.parse(body)
+    const validated = reservaSchema.parse(body)
 
     // Honeypot anti-spam
     if (validated.website_hp && validated.website_hp.length > 0) {
@@ -74,12 +80,13 @@ export async function POST(req: NextRequest) {
     if (partError) throw partError
     if (!participante) throw new Error('No se pudo registrar al participante')
 
-    // 3. Reserva atómica via función RPC
+    // 3. Reserva atómica via función RPC (incluye sorteds_id)
     const { data: resultadoRpc, error: rpcError } = await supabase.rpc('reservar_numeros_atomic', {
       p_numeros: validated.numeros,
       p_participante_id: participante.id,
       p_monto: montoTotal,
       p_minutos: 30,
+      p_sorteo_id: validated.sorteo_id,
     })
 
     if (rpcError) throw rpcError

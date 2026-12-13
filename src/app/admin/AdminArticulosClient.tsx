@@ -14,10 +14,17 @@ interface Articulo {
   orden: number
   visible: boolean
   creado_en: string | null
+  sorteo_id: string | null // <-- AÑADIDO
+}
+
+interface Sorteo {
+  id: string
+  titulo: string
 }
 
 export function AdminArticulosClient() {
   const [articulos, setArticulos] = useState<Articulo[]>([])
+  const [sorteos, setSorteos] = useState<Sorteo[]>([]) // <-- AÑADIDO
   const [isLoading, setIsLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [editingArticulo, setEditingArticulo] = useState<Articulo | null>(null)
@@ -30,14 +37,20 @@ export function AdminArticulosClient() {
   const [precioNumero, setPrecioNumero] = useState(5000)
   const [orden, setOrden] = useState(1)
   const [visible, setVisible] = useState(true)
+  const [sorteoId, setSorteoId] = useState<string>('') // <-- AÑADIDO
 
-  const fetchArticulos = async () => {
+  const fetchData = async () => {
     setIsLoading(true)
     try {
-      const res = await fetchAdmin('/api/admin/articulos')
-      if (!res.ok) throw new Error('Error al cargar artículos')
-      const data = await res.json()
-      setArticulos(data.articulos || [])
+      const [artRes, sortRes] = await Promise.all([
+        fetchAdmin('/api/admin/articulos'),
+        fetchAdmin('/api/admin/sorteos')
+      ])
+      if (!artRes.ok || !sortRes.ok) throw new Error('Error al cargar datos')
+      const artData = await artRes.json()
+      const sortData = await sortRes.json()
+      setArticulos(artData.articulos || [])
+      setSorteos(sortData.sorteos || [])
     } catch (error) {
       console.error(error)
     } finally {
@@ -46,7 +59,7 @@ export function AdminArticulosClient() {
   }
 
   useEffect(() => {
-    fetchArticulos()
+    fetchData()
   }, [])
 
   const handleOpenCreate = () => {
@@ -57,6 +70,7 @@ export function AdminArticulosClient() {
     setPrecioNumero(5000)
     setOrden(articulos.length + 1)
     setVisible(true)
+    setSorteoId(sorteos.length > 0 ? sorteos[0].id : '') // Seleccionar el primero por defecto
     setShowModal(true)
   }
 
@@ -68,6 +82,7 @@ export function AdminArticulosClient() {
     setPrecioNumero(art.precio_numero)
     setOrden(art.orden ?? 1)
     setVisible(art.visible ?? true)
+    setSorteoId(art.sorteo_id || '') // <-- AÑADIDO
     setShowModal(true)
   }
 
@@ -83,6 +98,7 @@ export function AdminArticulosClient() {
         precio_numero: Number(precioNumero),
         orden: Number(orden),
         visible,
+        sorteo_id: sorteoId || null, // <-- AÑADIDO
       }
 
       let res: Response
@@ -101,7 +117,7 @@ export function AdminArticulosClient() {
       if (!res.ok) throw new Error('Error al guardar artículo')
 
       setShowModal(false)
-      await fetchArticulos()
+      await fetchData() // Usar la nueva función fetchData
     } catch (error) {
       console.error(error)
       alert('Hubo un error al guardar el artículo.')
@@ -118,7 +134,7 @@ export function AdminArticulosClient() {
         method: 'DELETE',
       })
       if (!res.ok) throw new Error('Error al eliminar')
-      await fetchArticulos()
+      await fetchData()
     } catch (error) {
       console.error(error)
       alert('Error al eliminar el artículo.')
@@ -132,7 +148,7 @@ export function AdminArticulosClient() {
         body: JSON.stringify({ visible: !art.visible }),
       })
       if (!res.ok) throw new Error('Error al actualizar visibilidad')
-      await fetchArticulos()
+      await fetchData()
     } catch (error) {
       console.error(error)
     }
@@ -194,7 +210,7 @@ export function AdminArticulosClient() {
               </div>
               <div className="absolute top-3 right-3">
                 <span className="px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-obsidian-950/80 text-gold-400 border border-gold-500/30 backdrop-blur-md">
-                  Orden #{art.orden}
+                  {sorteos.find(s => s.id === art.sorteo_id)?.titulo || 'Sin Sorteo'}
                 </span>
               </div>
             </div>
@@ -282,14 +298,20 @@ export function AdminArticulosClient() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-mono uppercase text-obsidian-400 mb-1.5">Orden Visual</label>
-                  <input
-                    type="number"
+                  <label className="block text-xs font-mono uppercase text-obsidian-400 mb-1.5">Sorteo Destino</label>
+                  <select
                     required
-                    value={orden}
-                    onChange={(e) => setOrden(Number(e.target.value))}
+                    value={sorteoId}
+                    onChange={(e) => setSorteoId(e.target.value)}
                     className="w-full rounded-xl bg-obsidian-950 border border-obsidian-800 px-4 py-3 text-sm text-obsidian-100 focus:outline-none focus:border-emerald-prize transition-colors"
-                  />
+                  >
+                    <option value="">Seleccionar Sorteo</option>
+                    {sorteos.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.titulo}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               </div>
 
