@@ -42,19 +42,33 @@ export async function POST(req: NextRequest) {
 
     const supabase = createAdminClient()
 
-    // 1. Obtener configuración de precio (si falla, usar default)
+    // 1. Resolver sorteo y precio desde el sorteo activo (fuente unica: sorteos)
+    let sorteoId = validated.sorteo_id ?? null
     let precioUnitario = 5000
     try {
-      const { data: configData } = await supabase
-        .from('configuracion')
-        .select('valor')
-        .eq('clave', 'precio_por_numero')
-        .single()
-      if (configData && typeof configData.valor === 'number') {
-        precioUnitario = configData.valor
+      let sorteoQuery = supabase
+        .from('sorteos')
+        .select('id, precio_por_numero, estado')
+
+      sorteoQuery = sorteoId
+        ? sorteoQuery.eq('id', sorteoId)
+        : sorteoQuery.eq('estado', 'activo').order('fecha_sorteo', { ascending: true })
+
+      const { data: sorteoData } = await sorteoQuery.limit(1).maybeSingle()
+
+      if (sorteoData) {
+        sorteoId = sorteoData.id
+        precioUnitario = Number(sorteoData.precio_por_numero)
       }
     } catch {
-      // fallback
+      // fallback to defaults below
+    }
+
+    if (!sorteoId) {
+      return NextResponse.json(
+        { error: 'No hay un sorteo activo. Volvé a la grilla e intentá de nuevo.' },
+        { status: 409 }
+      )
     }
 
     const montoTotal = precioUnitario * validated.numeros.length
@@ -80,13 +94,13 @@ export async function POST(req: NextRequest) {
     if (partError) throw partError
     if (!participante) throw new Error('No se pudo registrar al participante')
 
-    // 3. Reserva atómica via función RPC (incluye sorteds_id)
+    // 3. Reserva atómica via función RPC (incluye sorteo_id garantizado)
     const { data: resultadoRpc, error: rpcError } = await supabase.rpc('reservar_numeros_atomic', {
       p_numeros: validated.numeros,
       p_participante_id: participante.id,
       p_monto: montoTotal,
+      p_sorteo_id: sorteoId,
       p_minutos: 30,
-      p_sorteo_id: validated.sorteo_id,
     })
 
     if (rpcError) throw rpcError

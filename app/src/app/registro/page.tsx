@@ -25,8 +25,10 @@ function RegistroFormContent() {
   } | null>(null)
 
   const numerosParam = searchParams.get('numeros')
+  const sorteoIdParam = searchParams.get('sorteo_id')
   const numeros = numerosParam ? numerosParam.split(',').sort() : []
   const [precioPorNumero, setPrecioPorNumero] = useState<number>(5000)
+  const [sorteoId, setSorteoId] = useState<string | null>(sorteoIdParam)
 
   const {
     register,
@@ -50,20 +52,25 @@ function RegistroFormContent() {
   useEffect(() => {
     async function fetchSorteo() {
       const supabase = createClient()
-      const { data } = await supabase
+      let query = supabase
         .from('sorteos')
-        .select('precio_por_numero')
-        .eq('estado', 'activo')
-        .order('fecha_sorteo', { ascending: true })
-        .limit(1)
-        .maybeSingle()
+        .select('id, precio_por_numero')
+
+      if (sorteoIdParam) {
+        query = query.eq('id', sorteoIdParam)
+      } else {
+        query = query.eq('estado', 'activo').order('fecha_sorteo', { ascending: true })
+      }
+
+      const { data } = await query.limit(1).maybeSingle()
       
       if (data) {
         setPrecioPorNumero(Number(data.precio_por_numero))
+        setSorteoId(data.id)
       }
     }
     fetchSorteo()
-  }, [])
+  }, [sorteoIdParam])
 
   const total = numeros.length * precioPorNumero
 
@@ -90,6 +97,7 @@ function RegistroFormContent() {
         body: JSON.stringify({
           ...data,
           numeros,
+          sorteo_id: sorteoId,
         }),
       })
 
