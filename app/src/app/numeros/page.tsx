@@ -15,6 +15,11 @@ const FALLBACK_NUMEROS: Numero[] = Array.from({ length: 100 }, (_, i) => ({
   sorteo_id: null,
 }))
 
+type SorteoInfo = {
+  id: string
+  precio_por_numero: number
+} | null
+
 export default function NumerosPage() {
   const [numeros, setNumeros] = useState<Numero[]>([])
   const [seleccionados, setSeleccionados] = useState<string[]>([])
@@ -22,6 +27,7 @@ export default function NumerosPage() {
   const [isUpdating, setIsUpdating] = useState(false)
   const [lastSync, setLastSync] = useState<Date | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [sorteoInfo, setSorteoInfo] = useState<SorteoInfo>(null)
 
   const fetchNumeros = useCallback(async (silent = false) => {
     if (!silent) setIsLoading(true)
@@ -29,9 +35,23 @@ export default function NumerosPage() {
     setError(null)
     try {
       const supabase = createClient()
+      const { data: sorteoData, error: sorteoError } = await supabase
+        .from('sorteos')
+        .select('id, precio_por_numero')
+        .eq('estado', 'activo')
+        .order('fecha_sorteo', { ascending: true })
+        .limit(1)
+        .maybeSingle()
+
+      if (sorteoError) throw sorteoError
+      if (!sorteoData?.id) throw new Error('No hay un sorteo activo')
+
+      setSorteoInfo({ id: sorteoData.id, precio_por_numero: Number(sorteoData.precio_por_numero) })
+
       const { data, error } = await supabase
         .from('numeros')
-        .select('numero, estado, reserva_expira_en, orden_id')
+        .select('numero, estado, reserva_expira_en, orden_id, sorteo_id')
+        .eq('sorteo_id', sorteoData.id)
         .order('numero', { ascending: true })
 
       if (error) throw error
@@ -62,7 +82,7 @@ export default function NumerosPage() {
   }, [fetchNumeros])
 
   const libres = numeros.filter((n) => n.estado === 'libre').length
-  const precioPorNumero = 5000 // Demo; leer de config server
+  const precioPorNumero = sorteoInfo?.precio_por_numero ?? 5000
 
   const toggle = (numero: string) => {
     setSeleccionados((prev) =>
