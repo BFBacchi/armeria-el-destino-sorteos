@@ -27,6 +27,21 @@ function RegistroFormContent() {
   const numeros = numerosParam ? numerosParam.split(',').sort() : []
   const [precioPorNumero, setPrecioPorNumero] = useState<number>(5000)
 
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    formState: { errors },
+  } = useForm<RegistroInput>({
+    resolver: zodResolver(registroSchema),
+    defaultValues: {
+      numeros,
+      aceptoBases: false,
+      aceptoDatos: false,
+      website_hp: '',
+    },
+  })
+
   useEffect(() => {
     setValue('numeros', numeros)
   }, [numerosParam, setValue])
@@ -50,21 +65,6 @@ function RegistroFormContent() {
   }, [])
 
   const total = numeros.length * precioPorNumero
-
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    formState: { errors },
-  } = useForm<RegistroInput>({
-    resolver: zodResolver(registroSchema),
-    defaultValues: {
-      numeros,
-      aceptoBases: false,
-      aceptoDatos: false,
-      website_hp: '',
-    },
-  })
 
   const onSubmit = async (data: RegistroInput) => {
     // Honeypot check
