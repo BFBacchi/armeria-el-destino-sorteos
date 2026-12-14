@@ -10,11 +10,11 @@ interface Articulo {
   titulo: string
   descripcion: string | null
   foto_url: string | null
-  precio_numero: number
+  // precio_numero: number <-- QUIETO: El precio viene del sorteo, no es editable aquí
   orden: number
   visible: boolean
   creado_en: string | null
-  sorteo_id: string | null // <-- AÑADIDO
+  sorteo_id: string | null
 }
 
 interface Sorteo {
@@ -34,7 +34,6 @@ export function AdminArticulosClient() {
   const [titulo, setTitulo] = useState('')
   const [descripcion, setDescripcion] = useState('')
   const [fotoUrl, setFotoUrl] = useState('')
-  const [precioNumero, setPrecioNumero] = useState(5000)
   const [orden, setOrden] = useState(1)
   const [visible, setVisible] = useState(true)
   const [sorteoId, setSorteoId] = useState<string>('') // <-- AÑADIDO
@@ -67,7 +66,6 @@ export function AdminArticulosClient() {
     setTitulo('')
     setDescripcion('')
     setFotoUrl('')
-    setPrecioNumero(5000)
     setOrden(articulos.length + 1)
     setVisible(true)
     setSorteoId(sorteos.length > 0 ? sorteos[0].id : '') // Seleccionar el primero por defecto
@@ -79,7 +77,6 @@ export function AdminArticulosClient() {
     setTitulo(art.titulo)
     setDescripcion(art.descripcion || '')
     setFotoUrl(art.foto_url || '')
-    setPrecioNumero(art.precio_numero)
     setOrden(art.orden ?? 1)
     setVisible(art.visible ?? true)
     setSorteoId(art.sorteo_id || '') // <-- AÑADIDO
@@ -95,7 +92,6 @@ export function AdminArticulosClient() {
         titulo,
         descripcion,
         foto_url: fotoUrl || null,
-        precio_numero: Number(precioNumero),
         orden: Number(orden),
         visible,
         sorteo_id: sorteoId || null, // <-- AÑADIDO
@@ -223,8 +219,8 @@ export function AdminArticulosClient() {
 
               <div className="pt-4 border-t border-obsidian-800/80 flex items-center justify-between">
                 <div>
-                  <span className="text-[10px] font-mono uppercase text-obsidian-500 block">Precio ref.</span>
-                  <span className="font-bold text-emerald-prize">${art.precio_numero.toLocaleString('es-AR')}</span>
+                  <span className="text-[10px] font-mono uppercase text-obsidian-500 block">Orden de Premio</span>
+                  <span className="font-bold text-emerald-prize">{art.orden}</span>
                 </div>
 
                 <div className="flex items-center gap-1.5">
@@ -244,7 +240,7 @@ export function AdminArticulosClient() {
                   </button>
                   <button
                     onClick={() => handleDelete(art.id)}
-                    className="p-2 rounded-lg bg-obsidian-900 hover:bg-rose-500/10 text-rose-400 transition-colors"
+                    className="p-2 rounded-lg bg-obsidian-900:hover:bg-rose-500/10 text-rose-400 transition-colors"
                     title="Eliminar"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -287,13 +283,13 @@ export function AdminArticulosClient() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-mono uppercase text-obsidian-400 mb-1.5">Precio por Número ($)</label>
+                  <label className="block text-xs font-mono uppercase text-obsidian-400 mb-1.5">Orden de Premio</label>
                   <input
                     type="number"
                     required
-                    min={0}
-                    value={precioNumero}
-                    onChange={(e) => setPrecioNumero(Number(e.target.value))}
+                    min={1}
+                    value={orden}
+                    onChange={(e) => setOrden(Number(e.target.value))}
                     className="w-full rounded-xl bg-obsidian-950 border border-obsidian-800 px-4 py-3 text-sm text-obsidian-100 focus:outline-none focus:border-emerald-prize transition-colors"
                   />
                 </div>
