@@ -39,19 +39,24 @@ export async function PATCH(
 
     if (error) throw error
 
-    // Si se cambió a activo y no tiene números, inicializar 00-99
+    // Si se cambió a activo, asegurar que todos los numeros (00-99) tengan sorteo_id asignado a este sorteo
     if (parsed.data.estado === 'activo') {
+      await supabase
+        .from('numeros')
+        .update({ sorteo_id: id })
+        .gte('numero', '00')
+        .lte('numero', '99')
+
       const { count } = await supabase
         .from('numeros')
         .select('*', { count: 'exact', head: true })
-        .eq('sorteo_id', id)
       if ((count ?? 0) === 0) {
         const numerosRows = Array.from({ length: 100 }, (_, i) => ({
           numero: i.toString().padStart(2, '0'),
           estado: 'libre',
           sorteo_id: id,
         }))
-        await supabase.from('numeros').upsert(numerosRows, { onConflict: 'numero,sorteo_id' })
+        await supabase.from('numeros').upsert(numerosRows, { onConflict: 'numero' })
       }
     }
 

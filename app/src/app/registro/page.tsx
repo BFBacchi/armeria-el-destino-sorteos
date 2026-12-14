@@ -201,7 +201,7 @@ function RegistroFormContent() {
   return (
     <div className="container mx-auto max-w-xl px-4 py-12">
       <div className="mb-6 flex items-center justify-between">
-        <Link href="/numeros" className="inline-flex items-center gap-1.5 text-xs font-mono text-obsidian-400 hover:text-gold-400 transition-colors">
+        <Link href="/numeros?refreshed=true" className="inline-flex items-center gap-1.5 text-xs font-mono text-obsidian-400 hover:text-gold-400 transition-colors">
           <ArrowLeft className="h-4 w-4" />
           VOLVER A LA GRILLA
         </Link>

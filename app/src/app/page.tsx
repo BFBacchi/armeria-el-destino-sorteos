@@ -274,9 +274,12 @@ export default async function Home() {
                     </div>
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-obsidian-950 via-transparent to-transparent opacity-60" />
+
+                  {/* Badge con número de premio - visible y con estilo oro */}
                   <span className="absolute top-4 left-4 rounded-full border border-gold-500/40 bg-obsidian-950/80 backdrop-blur-md px-3 py-1 text-[10px] font-bold tracking-widest text-gold-400 uppercase">
-                    Premio Destacado
+                    {articulo.orden !== undefined ? `${articulo.orden}° Premio` : '1° Premio'}
                   </span>
+
                 </div>
                 
                 <div className="flex flex-1 flex-col p-8">

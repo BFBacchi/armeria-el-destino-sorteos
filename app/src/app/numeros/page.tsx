@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { createClient } from '@/lib/supabase'
 import type { Numero } from '@/types'
 import { NumberGrid } from '@/components/NumberGrid'
@@ -80,6 +80,36 @@ export default function NumerosPage() {
     const interval = setInterval(() => fetchNumeros(true), 15000)
     return () => clearInterval(interval)
   }, [fetchNumeros])
+
+  // Re-fetch immediately if ?refreshed=true (e.g. after reservation from registro)
+  // Verificamos el parámetro al mount y cada vez que cambia la URL (SPA navigation)
+  useEffect(() => {
+    // Ejecutar check al montar
+    const checkRefreshed = () => {
+      try {
+        const params = new URLSearchParams(window.location.search)
+        if (params.get('refreshed') === 'true') {
+          fetchNumeros()
+          // Limpiar parámetro en URL para evitar re-fetch en futuros visits
+          window.history.pushState(null, '', '/numeros')
+        }
+      } catch (e) {
+        console.error('Error checking refreshed param', e)
+      }
+    }
+    
+    // Ejecutar al montar
+    checkRefreshed()
+    
+    // También ejecutar al cambiar de página en navegación SPA (botón atrás/adelante)
+    const handlePop = () => checkRefreshed()
+    window.addEventListener('popstate', handlePop)
+    
+    // LIMPIEZA
+    return () => {
+      window.removeEventListener('popstate', handlePop)
+    }
+  }, []) // [] = solo se ejecuta una vez al mount inicial de la app
 
   const libres = numeros.filter((n) => n.estado === 'libre').length
   const precioPorNumero = sorteoInfo?.precio_por_numero ?? 5000

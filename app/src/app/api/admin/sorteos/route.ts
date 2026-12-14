@@ -137,17 +137,25 @@ export async function POST(req: NextRequest) {
       throw error
     }
 
-    // Si se creó como activo, podemos opcionalmente inicializar los 100 números (00-99) para este sorteo si no existen
+    // Si se creó como activo, asignar todos los números 00-99 a este sorteo
     if (data && data.estado === 'activo') {
-      const numerosRows = Array.from({ length: 100 }, (_, i) => {
-        const numStr = i.toString().padStart(2, '0')
-        return {
-          numero: numStr,
+      await supabase
+        .from('numeros')
+        .update({ sorteo_id: data.id })
+        .gte('numero', '00')
+        .lte('numero', '99')
+      
+      const { count } = await supabase
+        .from('numeros')
+        .select('*', { count: 'exact', head: true })
+      if ((count ?? 0) === 0) {
+        const numerosRows = Array.from({ length: 100 }, (_, i) => ({
+          numero: i.toString().padStart(2, '0'),
           estado: 'libre',
           sorteo_id: data.id,
-        }
-      })
-      await supabase.from('numeros').upsert(numerosRows, { onConflict: 'numero,sorteo_id' })
+        }))
+        await supabase.from('numeros').upsert(numerosRows, { onConflict: 'numero' })
+      }
     }
 
     return NextResponse.json({ success: true, sorteo: data })

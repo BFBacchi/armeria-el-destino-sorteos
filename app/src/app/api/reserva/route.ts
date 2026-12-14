@@ -71,6 +71,16 @@ export async function POST(req: NextRequest) {
       )
     }
 
+    // Backfill: asegurar que los numeros seleccionados pertenezcan al sorteo activo
+    try {
+      await supabase
+        .from('numeros')
+        .update({ sorteo_id: sorteoId })
+        .in('numero', validated.numeros)
+    } catch (be) {
+      console.error('Backfill exception (non-fatal):', be)
+    }
+
     const montoTotal = precioUnitario * validated.numeros.length
 
     // 2. Insertar participante (o reutilizar si el DNI/email ya existe)
@@ -114,6 +124,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (!resultado.success) {
+      console.error('RPC Error details:', resultado)
       return NextResponse.json(
         { error: resultado.error || 'Algunos números ya no están disponibles. Actualizá la grilla.' },
         { status: 409 }
